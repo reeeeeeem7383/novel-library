@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مملكة الروايات</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#171313;
+ color:#f5e9dc;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#261b1b;
+ padding:22px;
+ text-align:center;
+ border-bottom:2px solid #a77b43;
+}
+header h1{color:#d9b477;margin:5px}
+nav{
+ display:flex;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:22px;
+ padding:17px;
+ background:#211919;
+}
+nav a{color:#f0d9b5;text-decoration:none}
+.hero{
+ text-align:center;
+ padding:65px 15px;
+ background:linear-gradient(135deg,#382323,#171313);
+}
+.hero h2{font-size:34px;color:#e6c28d}
+input{
+ padding:14px;
+ width:85%;
+ max-width:450px;
+ border-radius:8px;
+ border:1px solid #a77b43;
+ background:#302525;
+ color:white;
+}
+button{
+ padding:12px 25px;
+ background:#a77b43;
+ color:white;
+ border:0;
+ border-radius:7px;
+ cursor:pointer;
+}
+section{padding:25px}
+h2{color:#d9b477}
+.books{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:18px;
+}
+.book{
+ background:#2b2020;
+ padding:15px;
+ border-radius:10px;
+ text-align:center;
+ border:1px solid #59402e;
+}
+.cover{
+ height:180px;
+ background:linear-gradient(145deg,#583b43,#211719);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:45px;
+ border-radius:6px;
+}
+.book h3{color:#e5c18e}
+footer{
+ text-align:center;
+ padding:25px;
+ background:#261b1b;
+ color:#c8ad8c;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📚 مملكة الروايات</h1>
+<p>عالم من الحكايات ينتظرك</p>
+</header>
+
+<nav>
+<a href="#">الرئيسية</a>
+<a href="#books">الروايات</a>
+<a href="#free">المجانية</a>
+<a href="#writers">الكتّاب</a>
+<a href="#about">حول المكتبة</a>
+</nav>
+
+<div class="hero">
+<h2>اكتشفي عالماً آخر بين الصفحات</h2>
+<p>روايات الرعب والغموض والفانتازيا والمغامرة</p>
+<input id="search" placeholder="ابحثي عن رواية...">
+</div>
+
+<section id="books">
+<h2>📖 مكتبتنا</h2>
+<div class="books" id="bookList">
+
+<div class="book">
+<div class="cover">🌙</div>
+<h3>عالم الغموض</h3>
+<p>روايات الغموض والأسرار</p>
+</div>
+
+<div class="book">
+<div class="cover">🏰</div>
+<h3>ممالك الخيال</h3>
+<p>السحر والفانتازيا</p>
+</div>
+
+<div class="book">
+<div class="cover">🕯️</div>
+<h3>ليالي الرعب</h3>
+<p>قصص الرعب والتحقيق</p>
+</div>
+
+<div class="book">
+<div class="cover">❤️</div>
+<h3>حكايات الحب</h3>
+<p>الروايات الرومانسية</p>
+</div>
+
+</div>
+</section>
+
+<section id="free">
+<h2>⭐ الروايات المجانية</h2>
+<p>اكتشفي الروايات المتاحة للقراءة مجاناً.</p>
+</section>
+
+<section id="writers">
+<h2>✍️ للكتّاب</h2>
+<p>مساحة مخصصة للمؤلفين وعشاق الكتابة.</p>
+</section>
+
+<section id="about">
+<h2>عن المكتبة</h2>
+<p>مكتبة إلكترونية تجمع القراء والكتّاب في عالم واحد.</p>
+</section>
+
+<footer>
+<p>مملكة الروايات © 2026</p>
+<p>Arabic | English | Français</p>
+</footer>
+
+<script>
+document.getElementById("search").addEventListener("input",function(){
+ let q=this.value.toLowerCase();
+ document.querySelectorAll(".book").forEach(book=>{
+ book.style.display=book.innerText.toLowerCase().includes(q)?"block":"none";
+ });
+});
+</script>
+
+</body>
+  </html>
+  
