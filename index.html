@@ -4,214 +4,432 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مملكة الروايات</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#171313;color:#f5e9dc;font-family:Arial,sans-serif;line-height:1.8}
-header,footer{background:#261b1b;text-align:center;padding:20px;border-bottom:2px solid #a77b43}
-header h1{color:#d9b477}
-nav{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;background:#211919;padding:14px}
-a{color:#f0d9b5;text-decoration:none}
-main{max-width:950px;margin:auto;padding:15px}
-h2,h3{color:#d9b477}
-.hero{text-align:center;padding:35px 10px}
-input{padding:13px;width:90%;max-width:450px;border-radius:8px;border:1px solid #a77b43;background:#302525;color:white}
-.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px}
-.book{background:#2b2020;border:1px solid #59402e;padding:15px;border-radius:10px;text-align:center}
-.cover{height:140px;background:linear-gradient(145deg,#583b43,#211719);display:flex;align-items:center;justify-content:center;font-size:45px}
-button{background:#a77b43;color:white;border:0;border-radius:7px;padding:11px 17px;margin:5px;cursor:pointer}
-button:hover{background:#bd9259}
-.back{background:#59402e}
-.hidden{display:none!important}
-.page{min-height:400px}
-.reader{background:#f2e8d7;color:#30251e;border-radius:12px;padding:25px;margin-top:15px}
-.reader h2,.reader h3{color:#704c2e}
-.reader p{font-size:19px;line-height:2.2;text-align:justify;white-space:pre-line}
-.reader-controls{text-align:center;padding:12px}
-.reader-controls button{background:#59402e}
-.chapter-info{text-align:center;color:#a77b43}
-footer{margin-top:30px;border:0}
+body{margin:0;background:#160e15;color:#f8e9df;font-family:Arial,sans-serif}
+header{background:#321322;padding:25px;text-align:center;border-bottom:2px solid #bd914f}
+h1,h2,h3{color:#e5bd79}
+nav{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:14px}
+button{background:#914b58;color:white;border:0;border-radius:8px;padding:12px 16px;margin:4px;cursor:pointer}
+button:hover{background:#b77b68}
+main{max-width:850px;margin:auto;padding:15px}
+.panel,.story{background:#281925;border:1px solid #68404d;border-radius:12px;padding:18px;margin:15px 0}
+input,textarea,select{display:block;width:100%;padding:13px;margin:10px 0;background:#f8eee8;color:#24151e;border:1px solid #bd914f;border-radius:7px;font-size:16px}
+textarea{min-height:220px;line-height:1.9}
+.hidden{display:none}
+.small{color:#cbb9c1;font-size:13px}
+.chapter-content{white-space:pre-wrap;line-height:2;font-size:18px}
+hr{border-color:#68404d;margin:22px 0}
 </style>
 </head>
 <body>
 
 <header>
 <h1>📚 مملكة الروايات</h1>
-<p>عالم من الحكايات ينتظرك</p>
+<p>عالم من القصص والخيال والغموض</p>
 </header>
 
 <nav>
-<a href="#" onclick="showHome();return false">الرئيسية</a>
-<a href="#" onclick="showHome();return false">الأقسام</a>
-<a href="#" onclick="showHome();return false">الكتّاب</a>
+<button onclick="showHome()">الرئيسية</button>
+<button onclick="showLogin()">حسابي</button>
+<button onclick="showLibrary()">مكتبة الروايات</button>
+<button onclick="showWriter()">اكتب روايتك</button>
+<button onclick="logout()">تسجيل الخروج</button>
 </nav>
 
-<main id="home">
-<div class="hero">
-<h2>اكتشفي عالماً آخر بين الصفحات</h2>
-<p>الرعب والغموض والفانتازيا والرومانسية</p>
-<input id="search" placeholder="ابحثي عن قسم..." oninput="searchCategories()">
-</div>
-<section>
-<h2>📖 أقسام المكتبة</h2>
-<div class="books" id="categoryList">
-<button class="book" onclick="openCategory('mystery')"><div class="cover">🌙</div><h3>عالم الغموض</h3></button>
-<button class="book" onclick="openCategory('fantasy')"><div class="cover">🏰</div><h3>ممالك الخيال</h3></button>
-<button class="book" onclick="openCategory('horror')"><div class="cover">🕯️</div><h3>ليالي الرعب</h3></button>
-<button class="book" onclick="openCategory('romance')"><div class="cover">❤️</div><h3>حكايات الحب</h3></button>
+<main>
+
+<section id="home" class="panel">
+<h2>مرحبًا بك في مملكة الروايات</h2>
+<p>اكتشفي عوالم جديدة، اقرئي روايات الكتّاب، أو ابدئي بكتابة قصتك الخاصة.</p>
+<button onclick="showLibrary()">اكتشفي الروايات</button>
+<button onclick="showLogin()">إنشاء حساب</button>
+</section>
+
+<section id="login" class="panel hidden">
+<h2>حساب الكاتب</h2>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button onclick="signup()">إنشاء حساب جديد</button>
+<button onclick="signin()">تسجيل الدخول</button>
+<p id="authMessage"></p>
+</section>
+
+<section id="writer" class="panel hidden">
+<h2>مساحة الكاتب ✍️</h2>
+<p id="writerWelcome"></p>
+
+<h3>إنشاء رواية جديدة</h3>
+<input id="storyTitle" placeholder="عنوان الرواية">
+<textarea id="storyDescription" placeholder="اكتبي نبذة عن الرواية"></textarea>
+
+<select id="storyLanguage">
+<option value="ar">العربية</option>
+<option value="en">English</option>
+<option value="fr">Français</option>
+</select>
+
+<button onclick="createStory()">إنشاء الرواية</button>
+
+<hr>
+<h3>رواياتي</h3>
+<div id="myStories">جارٍ التحميل...</div>
+
+<div id="chapterEditor" class="hidden">
+<hr>
+<h3 id="editingTitle">إضافة فصل جديد</h3>
+<input id="chapterTitle" placeholder="عنوان الفصل">
+<textarea id="chapterContent" placeholder="اكتبي الفصل هنا... يمكنك كتابة فصل طويل"></textarea>
+<button onclick="saveChapter()">حفظ الفصل</button>
+<button onclick="publishStory()">نشر الرواية</button>
+<p id="chapterMessage"></p>
 </div>
 </section>
-</main>
 
-<main id="categoryPage" class="page hidden">
-<button class="back" onclick="showHome()">← الرئيسية</button>
-<h2 id="categoryTitle"></h2>
-<p id="categoryDescription"></p>
-<h3>الروايات</h3>
-<div class="books" id="novelList"></div>
-</main>
+<section id="library" class="panel hidden">
+<h2>مكتبة الروايات المنشورة 📖</h2>
+<div id="publicStories">جارٍ تحميل الروايات...</div>
+</section>
 
-<main id="readerPage" class="page hidden">
-<button class="back" onclick="backToCategory()">← العودة إلى القسم</button>
+<section id="reader" class="panel hidden">
+<button onclick="showLibrary()">العودة إلى المكتبة</button>
 <h2 id="readerTitle"></h2>
-<p id="readerAuthor">الكاتب: إدارة مملكة الروايات</p>
-<div class="reader-controls">
-<button onclick="changeFont(-2)">A− تصغير الخط</button>
-<button onclick="changeFont(2)">A+ تكبير الخط</button>
-</div>
-<div class="reader">
-<h3 id="chapterTitle"></h3>
-<p class="chapter-info" id="chapterNumber"></p>
-<p id="chapterText"></p>
-</div>
-<div class="reader-controls">
-<button onclick="previousChapter()">الفصل السابق</button>
-<button onclick="nextChapter()">الفصل التالي</button>
-</div>
-<p id="progress" style="text-align:center"></p>
-</main>
+<p id="readerDescription"></p>
+<div id="readerChapters"></div>
+</section>
 
-<footer>
-<p>مملكة الروايات © 2026</p>
-<p>العربية | English | Français</p>
-</footer>
+</main>
 
 <script>
-const categories={
-mystery:{title:"عالم الغموض",description:"الأسرار والألغاز والتحقيقات.",books:[
-{title:"سر القصر القديم",cover:"🏚️",chapters:[
-{title:"الفصل الأول: الرسالة",text:"كان الليل هادئًا على غير عادته. جلست ليلى قرب النافذة تتأمل المطر، حين سمعت صوت طرق خفيف على الباب.\n\nنهضت ببطء وفتحت الباب، فلم تجد أحدًا. لكن ظرفًا قديمًا كان ملقى أمام عتبة المنزل.\n\nحملت الظرف وفتحته. وجدت داخله ورقة صفراء كُتب عليها اسمها، وتحت الاسم جملة واحدة: لا تذهبي إلى القصر القديم.\n\nتجمدت في مكانها. لم تكن تعرف من أرسل الرسالة، لكنها كانت تعرف شيئًا واحدًا: القصر الذي تحدثت عنه الورقة هو المكان الذي اختفى فيه جدها قبل عشرين عامًا."},
-{title:"الفصل الثاني: الطريق إلى القصر",text:"في صباح اليوم التالي، لم تستطع ليلى التفكير في شيء سوى الرسالة. بحثت في خزانة جدها القديمة، فعثرت على خريطة صغيرة وعليها علامة حمراء تشير إلى الغابة.\n\nوضعت الخريطة في حقيبتها وانطلقت. كان الطريق ضيقًا تحيط به الأشجار العالية، وكلما تقدمت شعرت بأن أحدًا يراقبها.\n\nبعد ساعة من المشي ظهر القصر أمامها. نوافذه مكسورة وبابه الخشبي نصف مفتوح.\n\nدفعت الباب بيد مرتجفة. وفي اللحظة التي دخلت فيها، سمعت صوتًا يأتي من الطابق العلوي ينادي اسمها."}
-]},
-{title:"اختفاء في منتصف الليل",cover:"🌑",chapters:[
-{title:"الفصل الأول: منتصف الليل",text:"كانت الساعة تقترب من منتصف الليل عندما اختفى الضوء من الشارع كله. نظرت مريم من النافذة، فرأت سيارة متوقفة أمام المنزل، لكن لم يكن بداخلها أحد.\n\nبعد دقائق رن الهاتف. أجابت بصوت متردد، فسمعت همسًا يقول: لا تفتحي الباب."},
-{title:"الفصل الثاني: المتصل",text:"ظل الهاتف في يد مريم حتى انقطع الاتصال. حاولت الاتصال بالشرطة، لكن الخط لم يعمل.\n\nثم جاء الطرق على الباب ثلاث مرات. اقتربت من العين السحرية، فرأت شخصًا يقف في الخارج، يحمل صورة لها وهي طفلة."}
-]}
-]},
-fantasy:{title:"ممالك الخيال",description:"السحر والتنانين والممالك البعيدة.",books:[
-{title:"مملكة الظلال",cover:"🐉",chapters:[
-{title:"الفصل الأول: النبوءة",text:"في مملكة ألدوريا، كان السحر جزءًا من حياة الناس. لكن منذ مئة عام اختفى السحرة، وأصبحت الغابات محرمة على الجميع.\n\nفي ليلة اكتمال القمر، وجدت الأميرة إيلينا كتابًا قديمًا في مكتبة القصر. وعندما لمست غلافه، ظهرت كلمات مضيئة أمام عينيها: عودة الظلال تقترب.\n\nلم تكن تعرف أن الكتاب اختارها، وأن رحلتها ستغير مصير المملكة."},
-{title:"الفصل الثاني: الغابة المحرمة",text:"مع شروق الشمس، غادرت إيلينا القصر سرًا. حملت سيفًا صغيرًا والكتاب القديم.\n\nكانت الغابة أكثر ظلمة مما تخيلت. سمعت حركة بين الأشجار، ثم ظهر أمامها مخلوق ضخم له عينان ذهبيتان.\n\nقال المخلوق بصوت عميق: لقد تأخرتِ كثيرًا يا ابنة النبوءة."}
-]},
-{title:"حارسة التنين",cover:"🐲",chapters:[
-{title:"الفصل الأول: البيضة",text:"عاشت نورا في قرية صغيرة عند سفح الجبل. وفي يوم عاصف، عثرت على بيضة غريبة تتوهج بلون أزرق.\n\nلم تكن تعلم أن البيضة تعود إلى آخر التنانين القديمة."},
-{title:"الفصل الثاني: الولادة",text:"في منتصف الليل تشققت البيضة، وخرج منها تنين صغير. نظر إلى نورا وكأنه يعرفها منذ زمن طويل.\n\nومنذ تلك اللحظة تغيرت حياتها."}
-]}
-]},
-horror:{title:"ليالي الرعب",description:"قصص الرعب والأحداث الغامضة.",books:[
-{title:"البيت الذي لا ينام",cover:"🏚️",chapters:[
-{title:"الفصل الأول: المنزل",text:"لم يكن أحد في القرية يقترب من المنزل المهجور. كانوا يقولون إن نوافذه تضيء كل ليلة، رغم أنه لم يسكنه أحد منذ عقود.\n\nلكن سامر لم يؤمن بالحكايات. قرر أن يقضي ليلة واحدة داخله ليثبت أن كل ما يقال مجرد خرافات.\n\nعند الساعة الثانية صباحًا، سمع خطوات قادمة من الطابق العلوي. ثم سمع صوتًا يهمس: أخيرًا عدت."},
-{title:"الفصل الثاني: الخطوات",text:"أمسك سامر مصباحه وصعد الدرج ببطء. كانت الخطوات تتوقف كلما توقف، وتعود كلما تحرك.\n\nوصل إلى نهاية الممر. كان هناك باب لم يلاحظه من قبل، وتحته ضوء خافت.\n\nمد يده إلى المقبض، فسمع صوتًا من خلفه يقول: لا تفتح ذلك الباب."}
-]},
-{title:"الغرفة الأخيرة",cover:"🚪",chapters:[
-{title:"الفصل الأول: المفتاح",text:"استلمت عائلة جديدة منزلًا قديمًا، ووجدت في القبو سلسلة مفاتيح وبابًا حديديًا.\n\nلم يكن الباب موجودًا في مخطط المنزل. وعلى المفتاح الأخير كُتبت عبارة: الغرفة الأخيرة."},
-{title:"الفصل الثاني: خلف الباب",text:"في الليل، سمع الأطفال صوت ضحك يأتي من القبو. نزل الأب وحده، وفتح الباب بالمفتاح.\n\nكانت الغرفة فارغة، إلا من مرآة كبيرة. لكن انعكاسه في المرآة لم يكن يتحرك مثله."}
-]}
-]},
-romance:{title:"حكايات الحب",description:"الرومانسية والمشاعر واللقاءات.",books:[
-{title:"لقاء تحت المطر",cover:"🌧️",chapters:[
-{title:"الفصل الأول: اللقاء",text:"كانت سلمى تنتظر الحافلة تحت المطر، عندما اقترب شاب يحمل مظلة زرقاء.\n\nابتسم وقال: يبدو أننا ننتظر الحافلة نفسها منذ وقت طويل.\n\nلم تعرف سلمى أن هذا اللقاء العابر سيصبح بداية حكاية طويلة."},
-{title:"الفصل الثاني: صدفة أخرى",text:"بعد أسبوع، رأته سلمى في المكتبة. كان يحمل كتابًا كانت تبحث عنه منذ أشهر.\n\nضحك عندما لاحظ دهشتها، وقال: يبدو أن المدينة تحاول جمعنا مرة أخرى."}
-]},
-{title:"وعد قديم",cover:"🌹",chapters:[
-{title:"الفصل الأول: العودة",text:"بعد سنوات طويلة، عادت ياسمين إلى مدينتها القديمة. كانت الشوارع كما تركتها، لكن الذكريات تغيرت.\n\nفي صندوق خشبي وجدت رسالة تحمل وعدًا قطعه لها شخص لم تره منذ الطفولة."},
-{title:"الفصل الثاني: الرسالة",text:"قرأت الرسالة مرات كثيرة. كان التاريخ قديمًا، لكن الكلمات بدت وكأنها كتبت بالأمس.\n\nفي أسفل الورقة وجدت عنوانًا تعرفه جيدًا."}
-]}
-]}
-};
+const SUPABASE_URL = "https://yqmajmcdoygyvsxuhqae.supabase.co";
+const SUPABASE_KEY = "ضعي_هنا_مفتاح_sb_publishable_الذي_نسختِه";
 
-let currentCategory=null;
-let currentNovel=null;
-let chapterIndex=0;
-let fontSize=19;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let selectedStory = null;
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
 
 function hideAll(){
-["home","categoryPage","readerPage"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+ ["home","login","writer","library","reader"].forEach(id=>{
+  document.getElementById(id).classList.add("hidden");
+ });
 }
+
 function showHome(){
-hideAll();
-document.getElementById("home").classList.remove("hidden");
-window.scrollTo(0,0);
+ hideAll();
+ document.getElementById("home").classList.remove("hidden");
 }
-function openCategory(id){
-currentCategory=id;
-let c=categories[id];
-document.getElementById("categoryTitle").textContent=c.title;
-document.getElementById("categoryDescription").textContent=c.description;
-let list=document.getElementById("novelList");
-list.innerHTML="";
-c.books.forEach((b,i)=>{
-let card=document.createElement("button");
-card.className="book";
-card.innerHTML='<div class="cover">'+b.cover+'</div><h3>'+b.title+'</h3><p>'+b.chapters.length+' فصول تجريبية</p>';
-card.onclick=()=>openNovel(i);
-list.appendChild(card);
+
+function showLogin(){
+ hideAll();
+ document.getElementById("login").classList.remove("hidden");
+}
+
+async function showWriter(){
+ if(!currentUser){
+  showLogin();
+  return;
+ }
+ hideAll();
+ document.getElementById("writer").classList.remove("hidden");
+ document.getElementById("writerWelcome").textContent =
+ "مرحبًا بك في مساحة الكتابة الخاصة بك.";
+ await loadMyStories();
+}
+
+async function showLibrary(){
+ hideAll();
+ document.getElementById("library").classList.remove("hidden");
+ await loadPublicStories();
+}
+
+async function signup(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("authMessage");
+
+ if(!email || password.length<6){
+  msg.textContent="أدخلي البريد الإلكتروني وكلمة مرور من 6 أحرف على الأقل.";
+  return;
+ }
+
+ const {data,error}=await db.auth.signUp({
+  email,
+  password,
+  options:{emailRedirectTo:location.href}
+ });
+
+ if(error){
+  msg.textContent=error.message;
+  return;
+ }
+
+ msg.textContent="تم إرسال طلب إنشاء الحساب. افحصي بريدك الإلكتروني لتأكيده، ثم سجلي الدخول.";
+}
+
+async function signin(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("authMessage");
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  msg.textContent=error.message;
+  return;
+ }
+
+ currentUser=data.user;
+ msg.textContent="تم تسجيل الدخول بنجاح.";
+ await showWriter();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ selectedStory=null;
+ showHome();
+}
+
+async function loadMyStories(){
+ if(!currentUser)return;
+
+ const box=document.getElementById("myStories");
+ box.textContent="جارٍ تحميل رواياتك...";
+
+ const {data,error}=await db.from("stories")
+  .select("*")
+  .eq("author_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
+ if(!data.length){
+  box.textContent="لم تنشئي أي رواية بعد. ابدئي بروايتك الأولى!";
+  return;
+ }
+
+ box.innerHTML=data.map(s=>`
+  <div class="story">
+   <h3>${escapeHTML(s.title)}</h3>
+   <p>${escapeHTML(s.description)}</p>
+   <p class="small">الحالة: ${s.status==="published"?"منشورة":"مسودة"}</p>
+   <button onclick="selectStory('${s.id}')">متابعة الكتابة وإضافة فصل</button>
+  </div>
+ `).join("");
+}
+
+async function createStory(){
+ if(!currentUser){
+  showLogin();
+  return;
+ }
+
+ const title=document.getElementById("storyTitle").value.trim();
+ const description=document.getElementById("storyDescription").value.trim();
+ const language=document.getElementById("storyLanguage").value;
+
+ if(!title){
+  alert("اكتبي عنوان الرواية أولًا.");
+  return;
+ }
+
+ const {data,error}=await db.from("stories").insert({
+  author_id:currentUser.id,
+  title,
+  description,
+  language,
+  status:"draft"
+ }).select().single();
+
+ if(error){
+  alert("حدث خطأ: "+error.message);
+  return;
+ }
+
+ document.getElementById("storyTitle").value="";
+ document.getElementById("storyDescription").value="";
+
+ await loadMyStories();
+ await selectStory(data.id);
+}
+
+async function selectStory(id){
+ const {data,error}=await db.from("stories")
+  .select("*")
+  .eq("id",id)
+  .single();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ selectedStory=data;
+
+ document.getElementById("chapterEditor").classList.remove("hidden");
+ document.getElementById("editingTitle").textContent=
+ "الكتابة في رواية: "+data.title;
+
+ document.getElementById("chapterTitle").value="";
+ document.getElementById("chapterContent").value="";
+ document.getElementById("chapterMessage").textContent="";
+
+ document.getElementById("chapterEditor").scrollIntoView({behavior:"smooth"});
+}
+
+async function saveChapter(){
+ if(!currentUser || !selectedStory)return;
+
+ const title=document.getElementById("chapterTitle").value.trim();
+ const content=document.getElementById("chapterContent").value;
+
+ if(!title || !content.trim()){
+  alert("اكتبي عنوان الفصل ومحتواه.");
+  return;
+ }
+
+ const {count,error:countError}=await db.from("chapters")
+  .select("*",{count:"exact",head:true})
+  .eq("story_id",selectedStory.id);
+
+ if(countError){
+  alert(countError.message);
+  return;
+ }
+
+ const {error}=await db.from("chapters").insert({
+  story_id:selectedStory.id,
+  author_id:currentUser.id,
+  title,
+  content,
+  chapter_number:(count||0)+1
+ });
+
+ if(error){
+  document.getElementById("chapterMessage").textContent=error.message;
+  return;
+ }
+
+ document.getElementById("chapterTitle").value="";
+ document.getElementById("chapterContent").value="";
+ document.getElementById("chapterMessage").textContent="تم حفظ الفصل بنجاح. يمكنك العودة إليه لاحقًا من رواياتك.";
+}
+
+async function publishStory(){
+ if(!currentUser || !selectedStory)return;
+
+ const {error}=await db.from("stories")
+  .update({status:"published"})
+  .eq("id",selectedStory.id)
+  .eq("author_id",currentUser.id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ selectedStory.status="published";
+ alert("أصبحت روايتك منشورة ويمكن للقراء الاطلاع عليها!");
+ await loadMyStories();
+}
+
+async function loadPublicStories(){
+ const box=document.getElementById("publicStories");
+ box.textContent="جارٍ تحميل الروايات...";
+
+ const {data,error}=await db.from("stories")
+  .select("id,title,description,language")
+  .eq("status","published")
+  .order("created_at",{ascending:false});
+
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
+ if(!data.length){
+  box.textContent="لا توجد روايات منشورة بعد. كوني أول من ينشر روايته!";
+  return;
+ }
+
+ box.innerHTML=data.map(s=>`
+  <div class="story">
+   <h3>${escapeHTML(s.title)}</h3>
+   <p>${escapeHTML(s.description)}</p>
+   <p class="small">اللغة: ${escapeHTML(s.language)}</p>
+   <button onclick="readStory('${s.id}')">قراءة الرواية</button>
+  </div>
+ `).join("");
+}
+
+async function readStory(id){
+ const {data:story,error}=await db.from("stories")
+  .select("*")
+  .eq("id",id)
+  .eq("status","published")
+  .single();
+
+ if(error){
+  alert("تعذر فتح الرواية: "+error.message);
+  return;
+ }
+
+ const {data:chapters,error:chapterError}=await db.from("chapters")
+  .select("*")
+  .eq("story_id",id)
+  .order("chapter_number",{ascending:true});
+
+ if(chapterError){
+  alert(chapterError.message);
+  return;
+ }
+
+ hideAll();
+ document.getElementById("reader").classList.remove("hidden");
+ document.getElementById("readerTitle").textContent=story.title;
+ document.getElementById("readerDescription").textContent=story.description;
+
+ const box=document.getElementById("readerChapters");
+
+ if(!chapters.length){
+  box.textContent="لم يضف الكاتب فصولًا بعد.";
+  return;
+ }
+
+ box.innerHTML=chapters.map(ch=>`
+  <article class="story">
+   <h3>${escapeHTML(ch.title)}</h3>
+   <div class="chapter-content">${escapeHTML(ch.content)}</div>
+  </article>
+ `).join("");
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?.user||null;
 });
-hideAll();
-document.getElementById("categoryPage").classList.remove("hidden");
-window.scrollTo(0,0);
+
+async function start(){
+ const {data}=await db.auth.getSession();
+ currentUser=data.session?.user||null;
+ showHome();
 }
-function openNovel(index){
-currentNovel=index;
-chapterIndex=0;
-fontSize=19;
-showChapter();
-hideAll();
-document.getElementById("readerPage").classList.remove("hidden");
-window.scrollTo(0,0);
-}
-function showChapter(){
-let b=categories[currentCategory].books[currentNovel];
-let saved=localStorage.getItem(currentCategory+"-"+currentNovel);
-if(saved!==null && chapterIndex===0)chapterIndex=Math.min(Number(saved),b.chapters.length-1);
-let ch=b.chapters[chapterIndex];
-document.getElementById("readerTitle").textContent=b.title;
-document.getElementById("chapterTitle").textContent=ch.title;
-document.getElementById("chapterNumber").textContent="الفصل "+(chapterIndex+1)+" من "+b.chapters.length;
-document.getElementById("chapterText").textContent=ch.text;
-document.getElementById("chapterText").style.fontSize=fontSize+"px";
-document.getElementById("progress").textContent="تم حفظ تقدم قراءتك على هذا الجهاز";
-localStorage.setItem(currentCategory+"-"+currentNovel,chapterIndex);
-}
-function nextChapter(){
-let b=categories[currentCategory].books[currentNovel];
-if(chapterIndex<b.chapters.length-1){chapterIndex++;showChapter();window.scrollTo(0,0);}
-else alert("وصلتِ إلى آخر فصل متوفر حاليًا. ستضاف فصول جديدة لاحقًا.");
-}
-function previousChapter(){
-if(chapterIndex>0){chapterIndex--;showChapter();window.scrollTo(0,0);}
-else alert("هذا هو الفصل الأول.");
-}
-function changeFont(amount){
-fontSize=Math.max(14,Math.min(32,fontSize+amount));
-document.getElementById("chapterText").style.fontSize=fontSize+"px";
-}
-function backToCategory(){openCategory(currentCategory)}
-function searchCategories(){
-let q=document.getElementById("search").value.toLowerCase();
-document.querySelectorAll("#categoryList button").forEach(card=>{
-card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
-});
-}
+
+start();
 </script>
 </body>
   </html>
