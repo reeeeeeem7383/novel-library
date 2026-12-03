@@ -2,33 +2,34 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مملكة الروايات</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#171313;color:#f5e9dc;font-family:Arial,sans-serif}
-header{background:#261b1b;padding:22px;text-align:center;border-bottom:2px solid #a77b43}
-header h1{color:#d9b477;margin:5px}
-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;padding:17px;background:#211919}
-nav a{color:#f0d9b5;text-decoration:none}
-.hero{text-align:center;padding:45px 15px;background:linear-gradient(135deg,#382323,#171313)}
-.hero h2{font-size:30px;color:#e6c28d}
-input{padding:14px;width:85%;max-width:450px;border-radius:8px;border:1px solid #a77b43;background:#302525;color:white}
-section{padding:25px}
-h2{color:#d9b477}
-.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}
-.book{background:#2b2020;padding:15px;border-radius:10px;text-align:center;border:1px solid #59402e}
-.cover{height:155px;background:linear-gradient(145deg,#583b43,#211719);display:flex;align-items:center;justify-content:center;font-size:48px;border-radius:6px}
-.book h3{color:#e5c18e}
-.category{cursor:pointer;color:inherit;font:inherit;width:100%;border:1px solid #59402e}
-.category:hover,.book:hover{border-color:#d9b477;transform:translateY(-3px)}
-button{padding:12px 22px;background:#a77b43;color:white;border:0;border-radius:7px;cursor:pointer;margin:8px}
+body{margin:0;background:#171313;color:#f5e9dc;font-family:Arial,sans-serif;line-height:1.8}
+header,footer{background:#261b1b;text-align:center;padding:20px;border-bottom:2px solid #a77b43}
+header h1{color:#d9b477}
+nav{display:flex;justify-content:center;gap:15px;flex-wrap:wrap;background:#211919;padding:14px}
+a{color:#f0d9b5;text-decoration:none}
+main{max-width:950px;margin:auto;padding:15px}
+h2,h3{color:#d9b477}
+.hero{text-align:center;padding:35px 10px}
+input{padding:13px;width:90%;max-width:450px;border-radius:8px;border:1px solid #a77b43;background:#302525;color:white}
+.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px}
+.book{background:#2b2020;border:1px solid #59402e;padding:15px;border-radius:10px;text-align:center}
+.cover{height:140px;background:linear-gradient(145deg,#583b43,#211719);display:flex;align-items:center;justify-content:center;font-size:45px}
+button{background:#a77b43;color:white;border:0;border-radius:7px;padding:11px 17px;margin:5px;cursor:pointer}
 button:hover{background:#bd9259}
 .back{background:#59402e}
-.page{max-width:950px;margin:auto;min-height:350px}
-.hidden{display:none}
-.description{line-height:2;color:#e0cdb8}
-footer{text-align:center;padding:25px;background:#261b1b;color:#c8ad8c}
+.hidden{display:none!important}
+.page{min-height:400px}
+.reader{background:#f2e8d7;color:#30251e;border-radius:12px;padding:25px;margin-top:15px}
+.reader h2,.reader h3{color:#704c2e}
+.reader p{font-size:19px;line-height:2.2;text-align:justify;white-space:pre-line}
+.reader-controls{text-align:center;padding:12px}
+.reader-controls button{background:#59402e}
+.chapter-info{text-align:center;color:#a77b43}
+footer{margin-top:30px;border:0}
 </style>
 </head>
 <body>
@@ -40,68 +41,53 @@ footer{text-align:center;padding:25px;background:#261b1b;color:#c8ad8c}
 
 <nav>
 <a href="#" onclick="showHome();return false">الرئيسية</a>
-<a href="#categories" onclick="showHome();return false">الأقسام</a>
-<a href="#free" onclick="showHome();return false">المجانية</a>
-<a href="#writers" onclick="showHome();return false">الكتّاب</a>
+<a href="#" onclick="showHome();return false">الأقسام</a>
+<a href="#" onclick="showHome();return false">الكتّاب</a>
 </nav>
 
 <main id="home">
 <div class="hero">
 <h2>اكتشفي عالماً آخر بين الصفحات</h2>
-<p>روايات الرعب والغموض والفانتازيا والمغامرة</p>
-<input id="search" placeholder="ابحثي عن قسم أو رواية..." oninput="searchBooks()">
+<p>الرعب والغموض والفانتازيا والرومانسية</p>
+<input id="search" placeholder="ابحثي عن قسم..." oninput="searchCategories()">
 </div>
-
-<section id="categories">
-<h2>📖 اكتشفي الأقسام</h2>
+<section>
+<h2>📖 أقسام المكتبة</h2>
 <div class="books" id="categoryList">
-<button class="book category" onclick="openCategory('mystery')">
-<div class="cover">🌙</div><h3>عالم الغموض</h3><p>الأسرار والألغاز والتحقيقات</p>
-</button>
-<button class="book category" onclick="openCategory('fantasy')">
-<div class="cover">🏰</div><h3>ممالك الخيال</h3><p>السحر والعوالم الخيالية</p>
-</button>
-<button class="book category" onclick="openCategory('horror')">
-<div class="cover">🕯️</div><h3>ليالي الرعب</h3><p>الرعب والأحداث الغامضة</p>
-</button>
-<button class="book category" onclick="openCategory('romance')">
-<div class="cover">❤️</div><h3>حكايات الحب</h3><p>الرومانسية والمشاعر</p>
-</button>
+<button class="book" onclick="openCategory('mystery')"><div class="cover">🌙</div><h3>عالم الغموض</h3></button>
+<button class="book" onclick="openCategory('fantasy')"><div class="cover">🏰</div><h3>ممالك الخيال</h3></button>
+<button class="book" onclick="openCategory('horror')"><div class="cover">🕯️</div><h3>ليالي الرعب</h3></button>
+<button class="book" onclick="openCategory('romance')"><div class="cover">❤️</div><h3>حكايات الحب</h3></button>
 </div>
-</section>
-
-<section id="free">
-<h2>⭐ الروايات المجانية</h2>
-<p>ستجدين هنا الروايات المجانية التي ستضاف إلى المكتبة.</p>
-</section>
-
-<section id="writers">
-<h2>✍️ للكتّاب</h2>
-<p>مساحة مخصصة للمؤلفين وعشاق الكتابة. ميزة نشر الروايات ستضاف في مرحلة لاحقة.</p>
 </section>
 </main>
 
 <main id="categoryPage" class="page hidden">
-<section>
-<button class="back" onclick="showHome()">← العودة إلى المكتبة</button>
+<button class="back" onclick="showHome()">← الرئيسية</button>
 <h2 id="categoryTitle"></h2>
-<p id="categoryDescription" class="description"></p>
-<h2>📚 روايات هذا القسم</h2>
+<p id="categoryDescription"></p>
+<h3>الروايات</h3>
 <div class="books" id="novelList"></div>
-</section>
 </main>
 
-<main id="novelPage" class="page hidden">
-<section>
-<button class="back" onclick="showHome()">← الرئيسية</button>
+<main id="readerPage" class="page hidden">
 <button class="back" onclick="backToCategory()">← العودة إلى القسم</button>
-<div class="book">
-<div class="cover" id="novelCover">📖</div>
-<h2 id="novelTitle"></h2>
-<p id="novelDescription" class="description"></p>
-<p>هذه رواية تجريبية للتصميم. يمكنكِ إضافة النص الكامل بعد تجهيز محتوى المكتبة.</p>
+<h2 id="readerTitle"></h2>
+<p id="readerAuthor">الكاتب: إدارة مملكة الروايات</p>
+<div class="reader-controls">
+<button onclick="changeFont(-2)">A− تصغير الخط</button>
+<button onclick="changeFont(2)">A+ تكبير الخط</button>
 </div>
-</section>
+<div class="reader">
+<h3 id="chapterTitle"></h3>
+<p class="chapter-info" id="chapterNumber"></p>
+<p id="chapterText"></p>
+</div>
+<div class="reader-controls">
+<button onclick="previousChapter()">الفصل السابق</button>
+<button onclick="nextChapter()">الفصل التالي</button>
+</div>
+<p id="progress" style="text-align:center"></p>
 </main>
 
 <footer>
@@ -111,71 +97,122 @@ footer{text-align:center;padding:25px;background:#261b1b;color:#c8ad8c}
 
 <script>
 const categories={
-mystery:{title:"🌙 عالم الغموض",description:"هنا تجدين عوالم الأسرار والألغاز والتحقيقات.",books:[
-{title:"سر القصر القديم",cover:"🏚️",description:"رسالة غامضة تقود فتاة إلى قصر مهجور يخفي سرًا قديمًا."},
-{title:"اختفاء في منتصف الليل",cover:"🌑",description:"اختفاء غريب يفتح بابًا لسلسلة من الأسئلة والأسرار."},
-{title:"الرسالة المجهولة",cover:"✉️",description:"رسالة بلا اسم مرسل تحمل لغزًا يجب كشفه."}]},
-fantasy:{title:"🏰 ممالك الخيال",description:"ادخلي عوالم السحر والتنانين والممالك البعيدة.",books:[
-{title:"مملكة الظلال",cover:"🐉",description:"مملكة سحرية تواجه خطرًا يهدد وجودها."},
-{title:"حارسة التنين",cover:"🐲",description:"فتاة تكتشف رابطة غريبة بينها وبين تنين أسطوري."},
-{title:"بوابة العوالم",cover:"🪄",description:"بوابة سرية تنقل مسافرًا إلى عالم غير مألوف."}]},
-horror:{title:"🕯️ ليالي الرعب",description:"قصص مخيفة وأحداث غامضة وأسرار لا يرغب أحد في اكتشافها.",books:[
-{title:"البيت الذي لا ينام",cover:"🏚️",description:"منزل مهجور يسمع سكان القرية أصواتًا غريبة صادرة منه."},
-{title:"الغرفة الأخيرة",cover:"🚪",description:"غرفة مغلقة لا يجرؤ أحد على الاقتراب منها."},
-{title:"همسات في الظلام",cover:"👁️",description:"أصوات غامضة تبدأ كل ليلة بعد منتصف الليل."}]},
-romance:{title:"❤️ حكايات الحب",description:"قصص عن الحب واللقاء والفراق والفرص الثانية.",books:[
-{title:"رسالة إلى قلبي",cover:"💌",description:"رسالة قديمة تعيد شخصين إلى ذكريات لم تُنسَ."},
-{title:"لقاء تحت المطر",cover:"🌧️",description:"لقاء عابر يتحول إلى حكاية غير متوقعة."},
-{title:"وعد قديم",cover:"🌹",description:"وعد يعود بعد سنوات ليغير حياة صاحبه."}]}
+mystery:{title:"عالم الغموض",description:"الأسرار والألغاز والتحقيقات.",books:[
+{title:"سر القصر القديم",cover:"🏚️",chapters:[
+{title:"الفصل الأول: الرسالة",text:"كان الليل هادئًا على غير عادته. جلست ليلى قرب النافذة تتأمل المطر، حين سمعت صوت طرق خفيف على الباب.\n\nنهضت ببطء وفتحت الباب، فلم تجد أحدًا. لكن ظرفًا قديمًا كان ملقى أمام عتبة المنزل.\n\nحملت الظرف وفتحته. وجدت داخله ورقة صفراء كُتب عليها اسمها، وتحت الاسم جملة واحدة: لا تذهبي إلى القصر القديم.\n\nتجمدت في مكانها. لم تكن تعرف من أرسل الرسالة، لكنها كانت تعرف شيئًا واحدًا: القصر الذي تحدثت عنه الورقة هو المكان الذي اختفى فيه جدها قبل عشرين عامًا."},
+{title:"الفصل الثاني: الطريق إلى القصر",text:"في صباح اليوم التالي، لم تستطع ليلى التفكير في شيء سوى الرسالة. بحثت في خزانة جدها القديمة، فعثرت على خريطة صغيرة وعليها علامة حمراء تشير إلى الغابة.\n\nوضعت الخريطة في حقيبتها وانطلقت. كان الطريق ضيقًا تحيط به الأشجار العالية، وكلما تقدمت شعرت بأن أحدًا يراقبها.\n\nبعد ساعة من المشي ظهر القصر أمامها. نوافذه مكسورة وبابه الخشبي نصف مفتوح.\n\nدفعت الباب بيد مرتجفة. وفي اللحظة التي دخلت فيها، سمعت صوتًا يأتي من الطابق العلوي ينادي اسمها."}
+]},
+{title:"اختفاء في منتصف الليل",cover:"🌑",chapters:[
+{title:"الفصل الأول: منتصف الليل",text:"كانت الساعة تقترب من منتصف الليل عندما اختفى الضوء من الشارع كله. نظرت مريم من النافذة، فرأت سيارة متوقفة أمام المنزل، لكن لم يكن بداخلها أحد.\n\nبعد دقائق رن الهاتف. أجابت بصوت متردد، فسمعت همسًا يقول: لا تفتحي الباب."},
+{title:"الفصل الثاني: المتصل",text:"ظل الهاتف في يد مريم حتى انقطع الاتصال. حاولت الاتصال بالشرطة، لكن الخط لم يعمل.\n\nثم جاء الطرق على الباب ثلاث مرات. اقتربت من العين السحرية، فرأت شخصًا يقف في الخارج، يحمل صورة لها وهي طفلة."}
+]}
+]},
+fantasy:{title:"ممالك الخيال",description:"السحر والتنانين والممالك البعيدة.",books:[
+{title:"مملكة الظلال",cover:"🐉",chapters:[
+{title:"الفصل الأول: النبوءة",text:"في مملكة ألدوريا، كان السحر جزءًا من حياة الناس. لكن منذ مئة عام اختفى السحرة، وأصبحت الغابات محرمة على الجميع.\n\nفي ليلة اكتمال القمر، وجدت الأميرة إيلينا كتابًا قديمًا في مكتبة القصر. وعندما لمست غلافه، ظهرت كلمات مضيئة أمام عينيها: عودة الظلال تقترب.\n\nلم تكن تعرف أن الكتاب اختارها، وأن رحلتها ستغير مصير المملكة."},
+{title:"الفصل الثاني: الغابة المحرمة",text:"مع شروق الشمس، غادرت إيلينا القصر سرًا. حملت سيفًا صغيرًا والكتاب القديم.\n\nكانت الغابة أكثر ظلمة مما تخيلت. سمعت حركة بين الأشجار، ثم ظهر أمامها مخلوق ضخم له عينان ذهبيتان.\n\nقال المخلوق بصوت عميق: لقد تأخرتِ كثيرًا يا ابنة النبوءة."}
+]},
+{title:"حارسة التنين",cover:"🐲",chapters:[
+{title:"الفصل الأول: البيضة",text:"عاشت نورا في قرية صغيرة عند سفح الجبل. وفي يوم عاصف، عثرت على بيضة غريبة تتوهج بلون أزرق.\n\nلم تكن تعلم أن البيضة تعود إلى آخر التنانين القديمة."},
+{title:"الفصل الثاني: الولادة",text:"في منتصف الليل تشققت البيضة، وخرج منها تنين صغير. نظر إلى نورا وكأنه يعرفها منذ زمن طويل.\n\nومنذ تلك اللحظة تغيرت حياتها."}
+]}
+]},
+horror:{title:"ليالي الرعب",description:"قصص الرعب والأحداث الغامضة.",books:[
+{title:"البيت الذي لا ينام",cover:"🏚️",chapters:[
+{title:"الفصل الأول: المنزل",text:"لم يكن أحد في القرية يقترب من المنزل المهجور. كانوا يقولون إن نوافذه تضيء كل ليلة، رغم أنه لم يسكنه أحد منذ عقود.\n\nلكن سامر لم يؤمن بالحكايات. قرر أن يقضي ليلة واحدة داخله ليثبت أن كل ما يقال مجرد خرافات.\n\nعند الساعة الثانية صباحًا، سمع خطوات قادمة من الطابق العلوي. ثم سمع صوتًا يهمس: أخيرًا عدت."},
+{title:"الفصل الثاني: الخطوات",text:"أمسك سامر مصباحه وصعد الدرج ببطء. كانت الخطوات تتوقف كلما توقف، وتعود كلما تحرك.\n\nوصل إلى نهاية الممر. كان هناك باب لم يلاحظه من قبل، وتحته ضوء خافت.\n\nمد يده إلى المقبض، فسمع صوتًا من خلفه يقول: لا تفتح ذلك الباب."}
+]},
+{title:"الغرفة الأخيرة",cover:"🚪",chapters:[
+{title:"الفصل الأول: المفتاح",text:"استلمت عائلة جديدة منزلًا قديمًا، ووجدت في القبو سلسلة مفاتيح وبابًا حديديًا.\n\nلم يكن الباب موجودًا في مخطط المنزل. وعلى المفتاح الأخير كُتبت عبارة: الغرفة الأخيرة."},
+{title:"الفصل الثاني: خلف الباب",text:"في الليل، سمع الأطفال صوت ضحك يأتي من القبو. نزل الأب وحده، وفتح الباب بالمفتاح.\n\nكانت الغرفة فارغة، إلا من مرآة كبيرة. لكن انعكاسه في المرآة لم يكن يتحرك مثله."}
+]}
+]},
+romance:{title:"حكايات الحب",description:"الرومانسية والمشاعر واللقاءات.",books:[
+{title:"لقاء تحت المطر",cover:"🌧️",chapters:[
+{title:"الفصل الأول: اللقاء",text:"كانت سلمى تنتظر الحافلة تحت المطر، عندما اقترب شاب يحمل مظلة زرقاء.\n\nابتسم وقال: يبدو أننا ننتظر الحافلة نفسها منذ وقت طويل.\n\nلم تعرف سلمى أن هذا اللقاء العابر سيصبح بداية حكاية طويلة."},
+{title:"الفصل الثاني: صدفة أخرى",text:"بعد أسبوع، رأته سلمى في المكتبة. كان يحمل كتابًا كانت تبحث عنه منذ أشهر.\n\nضحك عندما لاحظ دهشتها، وقال: يبدو أن المدينة تحاول جمعنا مرة أخرى."}
+]},
+{title:"وعد قديم",cover:"🌹",chapters:[
+{title:"الفصل الأول: العودة",text:"بعد سنوات طويلة، عادت ياسمين إلى مدينتها القديمة. كانت الشوارع كما تركتها، لكن الذكريات تغيرت.\n\nفي صندوق خشبي وجدت رسالة تحمل وعدًا قطعه لها شخص لم تره منذ الطفولة."},
+{title:"الفصل الثاني: الرسالة",text:"قرأت الرسالة مرات كثيرة. كان التاريخ قديمًا، لكن الكلمات بدت وكأنها كتبت بالأمس.\n\nفي أسفل الورقة وجدت عنوانًا تعرفه جيدًا."}
+]}
+]}
 };
 
 let currentCategory=null;
+let currentNovel=null;
+let chapterIndex=0;
+let fontSize=19;
 
-function hidePages(){
-document.getElementById("home").classList.add("hidden");
-document.getElementById("categoryPage").classList.add("hidden");
-document.getElementById("novelPage").classList.add("hidden");
+function hideAll(){
+["home","categoryPage","readerPage"].forEach(id=>document.getElementById(id).classList.add("hidden"));
 }
 function showHome(){
-hidePages();
+hideAll();
 document.getElementById("home").classList.remove("hidden");
 window.scrollTo(0,0);
 }
 function openCategory(id){
 currentCategory=id;
-const category=categories[id];
-document.getElementById("categoryTitle").textContent=category.title;
-document.getElementById("categoryDescription").textContent=category.description;
-const list=document.getElementById("novelList");
+let c=categories[id];
+document.getElementById("categoryTitle").textContent=c.title;
+document.getElementById("categoryDescription").textContent=c.description;
+let list=document.getElementById("novelList");
 list.innerHTML="";
-category.books.forEach((book,index)=>{
-const card=document.createElement("button");
-card.className="book category";
-card.innerHTML='<div class="cover">'+book.cover+'</div><h3>'+book.title+'</h3><p>اضغطي لعرض التفاصيل</p>';
-card.onclick=()=>openNovel(index);
+c.books.forEach((b,i)=>{
+let card=document.createElement("button");
+card.className="book";
+card.innerHTML='<div class="cover">'+b.cover+'</div><h3>'+b.title+'</h3><p>'+b.chapters.length+' فصول تجريبية</p>';
+card.onclick=()=>openNovel(i);
 list.appendChild(card);
 });
-hidePages();
+hideAll();
 document.getElementById("categoryPage").classList.remove("hidden");
 window.scrollTo(0,0);
 }
 function openNovel(index){
-const book=categories[currentCategory].books[index];
-document.getElementById("novelTitle").textContent=book.title;
-document.getElementById("novelCover").textContent=book.cover;
-document.getElementById("novelDescription").textContent=book.description;
-hidePages();
-document.getElementById("novelPage").classList.remove("hidden");
+currentNovel=index;
+chapterIndex=0;
+fontSize=19;
+showChapter();
+hideAll();
+document.getElementById("readerPage").classList.remove("hidden");
 window.scrollTo(0,0);
 }
+function showChapter(){
+let b=categories[currentCategory].books[currentNovel];
+let saved=localStorage.getItem(currentCategory+"-"+currentNovel);
+if(saved!==null && chapterIndex===0)chapterIndex=Math.min(Number(saved),b.chapters.length-1);
+let ch=b.chapters[chapterIndex];
+document.getElementById("readerTitle").textContent=b.title;
+document.getElementById("chapterTitle").textContent=ch.title;
+document.getElementById("chapterNumber").textContent="الفصل "+(chapterIndex+1)+" من "+b.chapters.length;
+document.getElementById("chapterText").textContent=ch.text;
+document.getElementById("chapterText").style.fontSize=fontSize+"px";
+document.getElementById("progress").textContent="تم حفظ تقدم قراءتك على هذا الجهاز";
+localStorage.setItem(currentCategory+"-"+currentNovel,chapterIndex);
+}
+function nextChapter(){
+let b=categories[currentCategory].books[currentNovel];
+if(chapterIndex<b.chapters.length-1){chapterIndex++;showChapter();window.scrollTo(0,0);}
+else alert("وصلتِ إلى آخر فصل متوفر حاليًا. ستضاف فصول جديدة لاحقًا.");
+}
+function previousChapter(){
+if(chapterIndex>0){chapterIndex--;showChapter();window.scrollTo(0,0);}
+else alert("هذا هو الفصل الأول.");
+}
+function changeFont(amount){
+fontSize=Math.max(14,Math.min(32,fontSize+amount));
+document.getElementById("chapterText").style.fontSize=fontSize+"px";
+}
 function backToCategory(){openCategory(currentCategory)}
-function searchBooks(){
-const q=document.getElementById("search").value.trim().toLowerCase();
-document.querySelectorAll("#categoryList .category").forEach(card=>{
+function searchCategories(){
+let q=document.getElementById("search").value.toLowerCase();
+document.querySelectorAll("#categoryList button").forEach(card=>{
 card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
 });
 }
 </script>
 </body>
-                                           </html>
- 
+  </html>
+  
