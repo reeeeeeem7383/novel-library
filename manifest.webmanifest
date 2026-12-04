@@ -1,0 +1,29 @@
+
+{
+  "id": "/novel-library/",
+  "name": "مملكة الروايات",
+  "short_name": "مملكتي",
+  "description": "مكتبة تجمع الكتّاب والقرّاء من مختلف أنحاء العالم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/novel-library/",
+  "scope": "/novel-library/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#100d12",
+  "theme_color": "#19121b",
+  "icons": [
+    {
+      "src": "/novel-library/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/novel-library/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
