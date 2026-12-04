@@ -5,17 +5,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- PWA: إعدادات التطبيق -->
-<link rel="manifest" href="/novel-library/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/novel-library/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/novel-library/icons/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+
 <meta name="theme-color" content="#19121b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kingdom of Novels">
 
 <title>مملكة الروايات | Kingdom of Novels</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root {
@@ -212,7 +210,7 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
       <input id="signupEmail" type="email" placeholder="example@email.com">
 
       <label>كلمة المرور</label>
-      <input id="signupPassword" type="password" placeholder="6 أحرف على الأقل">
+      <input id="signupPassword" type="password" placeholder="8 أحرف على الأقل">
 
       <button onclick="signUp()">إنشاء حساب</button>
 
@@ -227,9 +225,8 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
       <input id="loginPassword" type="password">
 
       <button onclick="signIn()">تسجيل الدخول</button>
-      <button class="secondary" onclick="resetPassword()">نسيت كلمة المرور؟</button>
 
-      <p class="muted">قد تحتاجين إلى تأكيد بريدك الإلكتروني قبل تسجيل الدخول، حسب إعدادات Supabase.</p>
+      <p class="muted">يجب أن تتكون كلمة المرور من 8 أحرف على الأقل. استعادة كلمة المرور غير متاحة حالياً.</p>
     </div>
 
     <div id="accountLoggedIn" class="panel hidden">
@@ -296,7 +293,7 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
         <div id="priceBox" class="hidden">
           <label>السعر</label>
           <input id="storyPrice" type="number" min="0" step="0.01" placeholder="مثال: 5">
-          <p class="muted">إظهار السعر لا يعني أن الدفع الإلكتروني مفعّل. ستبقى الرواية المدفوعة مقفلة إلى حين ربط وسيلة دفع حقيقية.</p>
+          <p class="muted">عرض السعر لا يعني أن الدفع الإلكتروني مفعّل. الروايات المدفوعة غير متاحة للقراء حتى ربط وسيلة دفع حقيقية.</p>
         </div>
 
         <button onclick="createStory()">إنشاء الرواية</button>
@@ -354,13 +351,11 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
 <div id="message"></div>
 
 <script>
-// إعدادات Supabase
-const SUPABASE_URL = "https://yqmajmcdoygyvsxuhqae.supabase.co";
-const SUPABASE_KEY = "sb_publishable_5xIClRAJaxCOpHasNKFu4Q_yTJ0thWl";
-const SITE_URL = "https://reeeeeeem7383.github.io/novel-library/";
+/* إعداد الاتصال بالخادم */
+const API_BASE = "https://kingdom-novels-api.reemhebas66.workers.dev";
+const TOKEN_KEY = "kn_token";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+let token = localStorage.getItem(TOKEN_KEY) || "";
 let currentUser = null;
 let libraryStories = [];
 let myStories = [];
@@ -371,38 +366,94 @@ let savingChapter = false;
 let currentLang = "ar";
 let deferredInstallPrompt = null;
 
-const translations = {
-  ar: {
-    hero:"عالم من الحكايات لا ينتهي",
-    intro:"اكتشف روايات جديدة، اقرأ قصصًا من عوالم مختلفة، أو ابدأ رحلتك ككاتب وانشر إبداعك.",
-    read:"اكتشف الروايات",
-    write:"ابدأ الكتابة",
-    latest:"أحدث الروايات",
-    library:"مكتبة الروايات",
-    search:"ابحث عن رواية أو كاتب..."
-  },
-  en: {
-    hero:"A world of endless stories",
-    intro:"Discover new novels, explore different worlds, or begin your journey as a writer.",
-    read:"Explore novels",
-    write:"Start writing",
-    latest:"Latest novels",
-    library:"Novel Library",
-    search:"Search for a novel or author..."
-  },
-  fr: {
-    hero:"Un monde d'histoires sans fin",
-    intro:"Découvrez de nouveaux romans, explorez différents univers ou commencez votre aventure d'écrivain.",
-    read:"Découvrir les romans",
-    write:"Commencer à écrire",
-    latest:"Derniers romans",
-    library:"Bibliothèque de romans",
-    search:"Rechercher un roman ou un auteur..."
+/* أداة الاتصال بالـ API */
+async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  const isFormData = options.body instanceof FormData;
+
+  if (options.body && !isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
-};
+
+  if (token) {
+    headers.set("Authorization", "Bearer " + token);
+  }
+
+  let response;
+
+  try {
+    response = await fetch(API_BASE + path, {
+      ...options,
+      headers
+    });
+  } catch (error) {
+    throw new Error("تعذر الاتصال بالخادم. تحققي من اتصال الإنترنت.");
+  }
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("استجاب الخادم ببيانات غير مفهومة.");
+  }
+
+  if (!response.ok || result.success === false) {
+    if (response.status === 401 && token) {
+      token = "";
+      localStorage.removeItem(TOKEN_KEY);
+      currentUser = null;
+      updateAccount();
+    }
+
+    throw new Error(result.message || result.error || "حدث خطأ أثناء تنفيذ الطلب.");
+  }
+
+  return result;
+}
+
+function saveToken(value) {
+  token = value || "";
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
 
 function changeLanguage(){
   currentLang = document.getElementById("language").value;
+
+  const translations = {
+    ar:{
+      hero:"عالم من الحكايات لا ينتهي",
+      intro:"اكتشف روايات جديدة، اقرأ قصصًا من عوالم مختلفة، أو ابدأ رحلتك ككاتب وانشر إبداعك.",
+      read:"اكتشف الروايات",
+      write:"ابدأ الكتابة",
+      latest:"أحدث الروايات",
+      library:"مكتبة الروايات",
+      search:"ابحث عن رواية أو كاتب..."
+    },
+    en:{
+      hero:"A world of endless stories",
+      intro:"Discover new novels, explore different worlds, or begin your journey as a writer.",
+      read:"Explore novels",
+      write:"Start writing",
+      latest:"Latest novels",
+      library:"Novel Library",
+      search:"Search for a novel or author..."
+    },
+    fr:{
+      hero:"Un monde d'histoires sans fin",
+      intro:"Découvrez de nouveaux romans, explorez différents univers ou commencez votre aventure d'écrivain.",
+      read:"Découvrir les romans",
+      write:"Commencer à écrire",
+      latest:"Derniers romans",
+      library:"Bibliothèque de romans",
+      search:"Rechercher un roman ou un auteur..."
+    }
+  };
+
   const t = translations[currentLang];
 
   document.documentElement.lang = currentLang;
@@ -422,7 +473,7 @@ function notify(text){
   el.textContent = text;
   el.style.display = "block";
   clearTimeout(notify.timer);
-  notify.timer = setTimeout(()=>el.style.display="none",4000);
+  notify.timer = setTimeout(()=>el.style.display="none",4500);
 }
 
 function esc(value){
@@ -433,6 +484,16 @@ function esc(value){
     '"':"&quot;",
     "'":"&#39;"
   }[c]));
+}
+
+function safeImageUrl(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 function showPage(id){
@@ -446,11 +507,22 @@ function showPage(id){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+/* الحسابات */
 async function refreshUser(){
-  const {data,error} = await db.auth.getSession();
-  if(error) console.error(error);
+  if (!token) {
+    currentUser = null;
+    updateAccount();
+    return;
+  }
 
-  currentUser = data.session?.user || null;
+  try {
+    const result = await api("/api/auth/me");
+    currentUser = result.user || null;
+  } catch (error) {
+    currentUser = null;
+    saveToken("");
+  }
+
   updateAccount();
 }
 
@@ -463,10 +535,8 @@ function updateAccount(){
   document.getElementById("writerContent").classList.toggle("hidden",!logged);
 
   if(logged){
-    const name = currentUser.user_metadata?.display_name ||
-      currentUser.email || "كاتب";
-
-    document.getElementById("welcomeUser").textContent = "مرحبًا، "+name;
+    const name = currentUser.display_name || currentUser.email || "كاتب";
+    document.getElementById("welcomeUser").textContent = "مرحبًا، " + name;
   }
 }
 
@@ -475,31 +545,33 @@ async function signUp(){
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
 
-  if(!name || !email || password.length<6){
-    notify("أدخلي الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.");
+  if(!name || !email || password.length < 8){
+    notify("أدخلي الاسم والبريد وكلمة مرور من 8 أحرف على الأقل.");
     return;
   }
 
-  const {data,error} = await db.auth.signUp({
-    email,
-    password,
-    options:{
-      data:{display_name:name},
-      emailRedirectTo:SITE_URL
-    }
-  });
+  try {
+    const result = await api("/api/auth/register", {
+      method:"POST",
+      body:JSON.stringify({
+        email,
+        password,
+        displayName:name
+      })
+    });
 
-  if(error){
-    notify(error.message);
-    return;
-  }
-
-  if(data.session){
-    currentUser = data.user;
+    saveToken(result.token);
+    currentUser = result.user;
     updateAccount();
+
+    document.getElementById("signupName").value = "";
+    document.getElementById("signupEmail").value = "";
+    document.getElementById("signupPassword").value = "";
+
     notify("تم إنشاء الحساب بنجاح!");
-  }else{
-    notify("تم إنشاء الحساب. تحققي من بريدك الإلكتروني لتأكيده ثم سجلي الدخول.");
+    showPage("writer");
+  } catch(error) {
+    notify("تعذر إنشاء الحساب: " + error.message);
   }
 }
 
@@ -507,56 +579,54 @@ async function signIn(){
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
 
-  const {data,error} = await db.auth.signInWithPassword({email,password});
-
-  if(error){
-    notify(error.message);
+  if(!email || !password){
+    notify("أدخلي البريد الإلكتروني وكلمة المرور.");
     return;
   }
 
-  currentUser = data.user;
-  updateAccount();
-  notify("تم تسجيل الدخول بنجاح.");
-  showPage("writer");
+  try {
+    const result = await api("/api/auth/login", {
+      method:"POST",
+      body:JSON.stringify({email,password})
+    });
+
+    saveToken(result.token);
+    currentUser = result.user;
+    updateAccount();
+
+    document.getElementById("loginPassword").value = "";
+
+    notify("تم تسجيل الدخول بنجاح.");
+    showPage("writer");
+  } catch(error) {
+    notify("تعذر تسجيل الدخول: " + error.message);
+  }
 }
 
 async function signOut(){
-  const {error} = await db.auth.signOut();
-
-  if(error){
-    notify(error.message);
-    return;
+  try {
+    if(token) {
+      await api("/api/auth/logout", {method:"POST"});
+    }
+  } catch(error) {
+    console.warn("Logout request:", error.message);
   }
 
+  saveToken("");
   currentUser = null;
+  myStories = [];
+  selectedStory = null;
+  selectedChapter = null;
   updateAccount();
   showPage("home");
   notify("تم تسجيل الخروج.");
 }
 
-async function resetPassword(){
-  const email = document.getElementById("loginEmail").value.trim();
-
-  if(!email){
-    notify("اكتبي بريدك الإلكتروني أولًا.");
-    return;
-  }
-
-  const {error} = await db.auth.resetPasswordForEmail(email,{
-    redirectTo:SITE_URL
-  });
-
-  if(error){
-    notify(error.message);
-    return;
-  }
-
-  notify("أرسلنا رابط استعادة كلمة المرور إلى بريدك.");
-}
-
+/* الروايات */
 function storyCard(s){
-  const cover = s.cover_url
-    ? `<img src="${esc(s.cover_url)}" alt="غلاف الرواية" onerror="this.parentElement.textContent='✦'">`
+  const image = safeImageUrl(s.cover_url);
+  const cover = image
+    ? `<img src="${esc(image)}" alt="غلاف الرواية" onerror="this.parentElement.textContent='✦'">`
     : "✦";
 
   const paid = s.is_paid
@@ -579,35 +649,31 @@ function storyCard(s){
 }
 
 async function loadHome(){
-  const {data,error} = await db.from("stories")
-    .select("*")
-    .eq("status","published")
-    .order("created_at",{ascending:false})
-    .limit(6);
+  try {
+    const result = await api("/api/stories");
+    const stories = (result.stories || [])
+      .filter(s => s.status === "published")
+      .sort((a,b) => new Date(b.created_at) - new Date(a.created_at))
+      .slice(0,6);
 
-  if(error){
+    document.getElementById("latestStories").innerHTML =
+      stories.length ? stories.map(storyCard).join("") :
+      "<p class='muted'>لا توجد روايات منشورة بعد. كوني أول من ينشر رواية!</p>";
+  } catch(error) {
+    document.getElementById("latestStories").innerHTML =
+      "<p class='muted'>تعذر تحميل الروايات حالياً.</p>";
     console.error(error);
-    return;
   }
-
-  document.getElementById("latestStories").innerHTML =
-    data.length ? data.map(storyCard).join("") :
-    "<p class='muted'>لا توجد روايات منشورة بعد. كوني أول من ينشر رواية!</p>";
 }
 
 async function loadLibrary(){
-  const {data,error} = await db.from("stories")
-    .select("*")
-    .eq("status","published")
-    .order("created_at",{ascending:false});
-
-  if(error){
-    notify("تعذر تحميل المكتبة: "+error.message);
-    return;
+  try {
+    const result = await api("/api/stories");
+    libraryStories = (result.stories || []).filter(s => s.status === "published");
+    renderLibrary();
+  } catch(error) {
+    notify("تعذر تحميل المكتبة: " + error.message);
   }
-
-  libraryStories = data || [];
-  renderLibrary();
 }
 
 function renderLibrary(){
@@ -619,8 +685,8 @@ function renderLibrary(){
     const text = `${s.title} ${s.author_name || ""} ${s.description || ""}`.toLowerCase();
 
     return text.includes(q) &&
-      (!cat || s.category===cat) &&
-      (!lang || s.language===lang);
+      (!cat || s.category === cat) &&
+      (!lang || s.language === lang);
   });
 
   document.getElementById("libraryStories").innerHTML =
@@ -647,78 +713,75 @@ async function createStory(){
     return;
   }
 
-  if(is_paid && price<=0){
+  if(is_paid && price <= 0){
     notify("أدخلي سعرًا صحيحًا للرواية.");
     return;
   }
 
-  const author_name = currentUser.user_metadata?.display_name ||
-    currentUser.email;
+  try {
+    const result = await api("/api/stories", {
+      method:"POST",
+      body:JSON.stringify({
+        title,
+        description,
+        category,
+        language,
+        cover_url,
+        is_paid,
+        price
+      })
+    });
 
-  const {data,error} = await db.from("stories").insert({
-    author_id:currentUser.id,
-    title,
-    description,
-    category,
-    language,
-    cover_url,
-    is_paid,
-    price,
-    author_name,
-    status:"draft"
-  }).select().single();
+    document.getElementById("storyTitle").value = "";
+    document.getElementById("storyDescription").value = "";
+    document.getElementById("storyCover").value = "";
+    document.getElementById("storyPrice").value = "";
 
-  if(error){
-    notify("لم يتم إنشاء الرواية: "+error.message);
-    return;
+    notify("تم إنشاء الرواية كمسودة.");
+
+    await loadMyStories();
+
+    const story = myStories.find(s => s.id === result.id);
+    if(story) selectStory(story);
+  } catch(error) {
+    notify("لم يتم إنشاء الرواية: " + error.message);
   }
-
-  document.getElementById("storyTitle").value="";
-  document.getElementById("storyDescription").value="";
-  document.getElementById("storyCover").value="";
-  document.getElementById("storyPrice").value="";
-
-  notify("تم إنشاء الرواية كمسودة.");
-
-  await loadMyStories();
-  selectStory(data);
 }
 
 async function loadMyStories(){
-  if(!currentUser)return;
+  if(!currentUser) return;
 
-  const {data,error} = await db.from("stories")
-    .select("*")
-    .eq("author_id",currentUser.id)
-    .order("created_at",{ascending:false});
+  try {
+    const result = await api("/api/stories");
 
-  if(error){
-    notify("تعذر تحميل رواياتك: "+error.message);
-    return;
+    myStories = (result.stories || [])
+      .filter(s => s.author_id === currentUser.id)
+      .sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+
+    renderMyStories();
+  } catch(error) {
+    notify("تعذر تحميل رواياتك: " + error.message);
   }
-
-  myStories = data || [];
-  renderMyStories();
 }
 
 function renderMyStories(){
   const el = document.getElementById("myStories");
 
   if(!myStories.length){
-    el.innerHTML="<p class='muted'>لم تنشئي أي رواية بعد.</p>";
+    el.innerHTML = "<p class='muted'>لم تنشئي أي رواية بعد.</p>";
     return;
   }
 
   el.innerHTML = myStories.map(s=>`
     <div class="panel">
       <h3>${esc(s.title)}</h3>
-      <p class="muted">الحالة: ${s.status==="published"?"منشورة":"مسودة"}</p>
+      <p class="muted">الحالة: ${s.status === "published" ? "منشورة" : "مسودة"}</p>
 
       <div class="actions">
         <button onclick="selectStoryById('${esc(s.id)}')">إدارة الفصول</button>
 
         <button class="secondary" onclick="togglePublish('${esc(s.id)}','${esc(s.status)}')">
-          ${s.status==="published"?"إلغاء النشر":"نشر الرواية"}
+          ${s.status === "published" ? "إلغاء النشر" : "نشر الرواية"}
         </button>
 
         <button class="secondary" onclick="editStory('${esc(s.id)}')">تعديل المعلومات</button>
@@ -729,8 +792,8 @@ function renderMyStories(){
 }
 
 function selectStoryById(id){
-  const story = myStories.find(s=>s.id===id);
-  if(story)selectStory(story);
+  const story = myStories.find(s => s.id === id);
+  if(story) selectStory(story);
 }
 
 function selectStory(story){
@@ -739,11 +802,11 @@ function selectStory(story){
 
   document.getElementById("chapterEditor").classList.remove("hidden");
   document.getElementById("chapterStoryName").textContent =
-    "فصول رواية: "+story.title;
+    "فصول رواية: " + story.title;
 
-  document.getElementById("chapterTitle").value="";
-  document.getElementById("chapterContent").value="";
-  document.getElementById("saveStatus").textContent="فصل جديد";
+  document.getElementById("chapterTitle").value = "";
+  document.getElementById("chapterContent").value = "";
+  document.getElementById("saveStatus").textContent = "فصل جديد";
 
   loadMyChapters();
 
@@ -754,67 +817,63 @@ function closeEditor(){
   clearTimeout(chapterTimer);
 
   document.getElementById("chapterEditor").classList.add("hidden");
-  selectedStory=null;
-  selectedChapter=null;
+  selectedStory = null;
+  selectedChapter = null;
 }
 
 function newChapter(){
   clearTimeout(chapterTimer);
 
-  selectedChapter=null;
-  document.getElementById("chapterTitle").value="";
-  document.getElementById("chapterContent").value="";
-  document.getElementById("saveStatus").textContent="فصل جديد";
+  selectedChapter = null;
+  document.getElementById("chapterTitle").value = "";
+  document.getElementById("chapterContent").value = "";
+  document.getElementById("saveStatus").textContent = "فصل جديد";
 }
 
 async function loadMyChapters(){
-  if(!selectedStory)return;
+  if(!selectedStory) return;
 
-  const {data,error} = await db.from("chapters")
-    .select("*")
-    .eq("story_id",selectedStory.id)
-    .order("chapter_number",{ascending:true});
+  try {
+    const result = await api("/api/stories/" + encodeURIComponent(selectedStory.id) + "/chapters");
+    const chapters = result.chapters || [];
 
-  if(error){
-    notify("تعذر تحميل الفصول: "+error.message);
-    return;
-  }
+    document.getElementById("myChapters").innerHTML =
+      chapters.length ? chapters.map(c=>`
+        <div class="panel">
+          <b>${esc(c.chapter_number)} - ${esc(c.title)}</b>
 
-  document.getElementById("myChapters").innerHTML =
-    data.length ? data.map(c=>`
-      <div class="panel">
-        <b>${esc(c.chapter_number)} - ${esc(c.title)}</b>
-
-        <div class="actions">
-          <button onclick="editChapter('${esc(c.id)}')">فتح الفصل</button>
-          <button class="danger" onclick="deleteChapter('${esc(c.id)}')">حذف</button>
+          <div class="actions">
+            <button onclick="editChapter('${esc(c.id)}')">فتح الفصل</button>
+            <button class="danger" onclick="deleteChapter('${esc(c.id)}')">حذف</button>
+          </div>
         </div>
-      </div>
-    `).join("") :
-    "<p class='muted'>لم تتم إضافة فصول بعد.</p>";
+      `).join("") :
+      "<p class='muted'>لم تتم إضافة فصول بعد.</p>";
+  } catch(error) {
+    notify("تعذر تحميل الفصول: " + error.message);
+  }
 }
 
 async function editChapter(id){
-  const {data,error} = await db.from("chapters")
-    .select("*")
-    .eq("id",id)
-    .single();
+  try {
+    const result = await api("/api/chapters/" + encodeURIComponent(id));
+    const data = result.chapter;
 
-  if(error){
-    notify(error.message);
-    return;
+    if(!data) throw new Error("لم يتم العثور على الفصل.");
+
+    selectedChapter = data;
+
+    document.getElementById("chapterTitle").value = data.title;
+    document.getElementById("chapterContent").value = data.content;
+    document.getElementById("saveStatus").textContent = "تم فتح الفصل";
+  } catch(error) {
+    notify("تعذر فتح الفصل: " + error.message);
   }
-
-  selectedChapter=data;
-
-  document.getElementById("chapterTitle").value=data.title;
-  document.getElementById("chapterContent").value=data.content;
-  document.getElementById("saveStatus").textContent="تم فتح الفصل";
 }
 
 async function saveChapter(){
-  if(!currentUser || !selectedStory)return;
-  if(savingChapter)return;
+  if(!currentUser || !selectedStory) return;
+  if(savingChapter) return;
 
   const title = document.getElementById("chapterTitle").value.trim();
   const content = document.getElementById("chapterContent").value;
@@ -824,242 +883,239 @@ async function saveChapter(){
     return;
   }
 
-  savingChapter=true;
-  document.getElementById("saveStatus").textContent="جارٍ الحفظ...";
+  savingChapter = true;
+  document.getElementById("saveStatus").textContent = "جارٍ الحفظ...";
 
-  let result;
+  try {
+    let result;
 
-  if(selectedChapter){
-    result = await db.from("chapters")
-      .update({title,content})
-      .eq("id",selectedChapter.id)
-      .select()
-      .single();
-  }else{
-    const {count,error:countError} = await db.from("chapters")
-      .select("*",{count:"exact",head:true})
-      .eq("story_id",selectedStory.id);
+    if(selectedChapter && selectedChapter.id){
+      result = await api("/api/chapters/" + encodeURIComponent(selectedChapter.id), {
+        method:"PATCH",
+        body:JSON.stringify({title,content})
+      });
 
-    if(countError){
-      savingChapter=false;
-      notify(countError.message);
-      return;
+      selectedChapter = {
+        ...selectedChapter,
+        title,
+        content
+      };
+    } else {
+      const chaptersResult = await api(
+        "/api/stories/" + encodeURIComponent(selectedStory.id) + "/chapters"
+      );
+
+      const chapters = chaptersResult.chapters || [];
+      const nextNumber = chapters.reduce(
+        (max,c) => Math.max(max, Number(c.chapter_number) || 0), 0
+      ) + 1;
+
+      result = await api(
+        "/api/stories/" + encodeURIComponent(selectedStory.id) + "/chapters",
+        {
+          method:"POST",
+          body:JSON.stringify({
+            title,
+            content,
+            chapter_number:nextNumber
+          })
+        }
+      );
+
+      selectedChapter = {
+        id:result.id,
+        title,
+        content,
+        chapter_number:nextNumber
+      };
     }
 
-    result = await db.from("chapters").insert({
-      story_id:selectedStory.id,
-      author_id:currentUser.id,
-      title,
-      content,
-      chapter_number:(count || 0)+1
-    }).select().single();
+    document.getElementById("saveStatus").textContent = "تم الحفظ بنجاح";
+    notify("تم حفظ الفصل.");
+
+    await loadMyChapters();
+  } catch(error) {
+    document.getElementById("saveStatus").textContent = "فشل الحفظ";
+    notify("تعذر حفظ الفصل: " + error.message);
+  } finally {
+    savingChapter = false;
   }
-
-  savingChapter=false;
-
-  if(result.error){
-    document.getElementById("saveStatus").textContent="فشل الحفظ";
-    notify("تعذر حفظ الفصل: "+result.error.message);
-    return;
-  }
-
-  selectedChapter=result.data;
-
-  document.getElementById("saveStatus").textContent="تم الحفظ بنجاح";
-  notify("تم حفظ الفصل.");
-
-  loadMyChapters();
 }
 
-document.getElementById("chapterTitle").addEventListener("input",scheduleAutosave);
-document.getElementById("chapterContent").addEventListener("input",scheduleAutosave);
+document.getElementById("chapterTitle").addEventListener("input", scheduleAutosave);
+document.getElementById("chapterContent").addEventListener("input", scheduleAutosave);
 
 function scheduleAutosave(){
-  if(!selectedStory)return;
+  if(!selectedStory) return;
 
-  document.getElementById("saveStatus").textContent="توجد تغييرات غير محفوظة...";
+  document.getElementById("saveStatus").textContent = "توجد تغييرات غير محفوظة...";
 
   clearTimeout(chapterTimer);
 
-  chapterTimer=setTimeout(()=>{
-    const title=document.getElementById("chapterTitle").value.trim();
-    const content=document.getElementById("chapterContent").value;
+  chapterTimer = setTimeout(()=>{
+    const title = document.getElementById("chapterTitle").value.trim();
+    const content = document.getElementById("chapterContent").value;
 
-    if(title && content.trim())saveChapter();
+    if(title && content.trim()) saveChapter();
   },1800);
 }
 
 async function togglePublish(id,status){
-  const next = status==="published" ? "draft" : "published";
+  const next = status === "published" ? "draft" : "published";
 
-  const {error} = await db.from("stories")
-    .update({status:next})
-    .eq("id",id)
-    .eq("author_id",currentUser.id);
+  try {
+    await api("/api/stories/" + encodeURIComponent(id), {
+      method:"PATCH",
+      body:JSON.stringify({status:next})
+    });
 
-  if(error){
-    notify(error.message);
-    return;
+    notify(next === "published" ? "تم نشر الرواية." : "تم تحويل الرواية إلى مسودة.");
+    await loadMyStories();
+  } catch(error) {
+    notify("تعذر تغيير حالة الرواية: " + error.message);
   }
-
-  notify(next==="published"?"تم نشر الرواية.":"تم تحويل الرواية إلى مسودة.");
-
-  await loadMyStories();
 }
 
 async function editStory(id){
-  const story=myStories.find(s=>s.id===id);
-  if(!story)return;
+  const story = myStories.find(s => s.id === id);
+  if(!story) return;
 
-  const title=prompt("عنوان الرواية:",story.title);
-  if(title===null)return;
+  const title = prompt("عنوان الرواية:", story.title);
+  if(title === null) return;
 
-  const description=prompt("وصف الرواية:",story.description || "");
-  if(description===null)return;
+  const description = prompt("وصف الرواية:", story.description || "");
+  if(description === null) return;
 
-  const {error}=await db.from("stories")
-    .update({title,description})
-    .eq("id",id)
-    .eq("author_id",currentUser.id);
-
-  if(error){
-    notify(error.message);
+  if(!title.trim()){
+    notify("يجب كتابة عنوان للرواية.");
     return;
   }
 
-  notify("تم تحديث الرواية.");
-  loadMyStories();
+  try {
+    await api("/api/stories/" + encodeURIComponent(id), {
+      method:"PATCH",
+      body:JSON.stringify({
+        title:title.trim(),
+        description
+      })
+    });
+
+    notify("تم تحديث الرواية.");
+    await loadMyStories();
+  } catch(error) {
+    notify("تعذر تحديث الرواية: " + error.message);
+  }
 }
 
 async function deleteStory(id){
-  if(!confirm("هل أنت متأكد من حذف الرواية وجميع فصولها؟"))return;
+  if(!confirm("هل أنت متأكد من حذف الرواية وجميع فصولها؟")) return;
 
-  const {error}=await db.from("stories")
-    .delete()
-    .eq("id",id)
-    .eq("author_id",currentUser.id);
+  try {
+    await api("/api/stories/" + encodeURIComponent(id), {
+      method:"DELETE"
+    });
 
-  if(error){
-    notify(error.message);
-    return;
+    if(selectedStory?.id === id) closeEditor();
+
+    notify("تم حذف الرواية.");
+    await loadMyStories();
+  } catch(error) {
+    notify("تعذر حذف الرواية: " + error.message);
   }
-
-  if(selectedStory?.id===id)closeEditor();
-
-  notify("تم حذف الرواية.");
-  loadMyStories();
 }
 
 async function deleteChapter(id){
-  if(!confirm("هل تريد حذف هذا الفصل؟"))return;
+  if(!confirm("هل تريد حذف هذا الفصل؟")) return;
 
-  const {error}=await db.from("chapters")
-    .delete()
-    .eq("id",id)
-    .eq("author_id",currentUser.id);
+  try {
+    await api("/api/chapters/" + encodeURIComponent(id), {
+      method:"DELETE"
+    });
 
-  if(error){
-    notify(error.message);
-    return;
+    if(selectedChapter?.id === id) newChapter();
+
+    notify("تم حذف الفصل.");
+    await loadMyChapters();
+  } catch(error) {
+    notify("تعذر حذف الفصل: " + error.message);
   }
-
-  if(selectedChapter?.id===id)newChapter();
-
-  notify("تم حذف الفصل.");
-  loadMyChapters();
 }
 
 function togglePrice(){
-  const paid=document.getElementById("storyPaid").value==="true";
-  document.getElementById("priceBox").classList.toggle("hidden",!paid);
+  const paid = document.getElementById("storyPaid").value === "true";
+  document.getElementById("priceBox").classList.toggle("hidden", !paid);
 }
 
+/* القراءة */
 async function openStory(id){
-  let story = libraryStories.find(s=>s.id===id) ||
-    myStories.find(s=>s.id===id);
+  try {
+    const result = await api("/api/stories/" + encodeURIComponent(id));
+    const story = result.story;
 
-  // إذا كانت الرواية من الصفحة الرئيسية ولم تكن في المكتبة المحملة
-  if(!story){
-    const {data,error}=await db.from("stories")
-      .select("*")
-      .eq("id",id)
-      .single();
-
-    if(error || !data){
+    if(!story){
       notify("لم يتم العثور على الرواية.");
       return;
     }
 
-    story=data;
+    document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+    document.getElementById("readerPage").classList.remove("hidden");
+
+    document.getElementById("readerTitle").textContent = story.title;
+    document.getElementById("readerDescription").textContent = story.description || "";
+    document.getElementById("readerChapters").innerHTML = "";
+    document.getElementById("readerContent").classList.add("hidden");
+
+    if(story.is_paid && story.author_id !== currentUser?.id){
+      document.getElementById("readerChapters").innerHTML =
+        `<div class="notice">هذه رواية مدفوعة. سعرها: ${esc(story.price)}. القراءة غير متاحة حتى يتم ربط نظام دفع حقيقي.</div>`;
+      return;
+    }
+
+    const chaptersResult = await api(
+      "/api/stories/" + encodeURIComponent(id) + "/chapters"
+    );
+
+    const chapters = chaptersResult.chapters || [];
+
+    if(!chapters.length){
+      document.getElementById("readerChapters").textContent = "لا توجد فصول منشورة بعد.";
+      return;
+    }
+
+    document.getElementById("readerChapters").innerHTML = chapters.map(c=>`
+      <div class="panel">
+        <b>${esc(c.chapter_number)} - ${esc(c.title)}</b>
+        <button onclick="readChapter('${esc(c.id)}')">قراءة الفصل</button>
+      </div>
+    `).join("");
+
+    window.scrollTo({top:0,behavior:"smooth"});
+  } catch(error) {
+    notify("تعذر فتح الرواية: " + error.message);
   }
-
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  document.getElementById("readerPage").classList.remove("hidden");
-
-  document.getElementById("readerTitle").textContent=story.title;
-  document.getElementById("readerDescription").textContent=story.description || "";
-  document.getElementById("readerChapters").innerHTML="";
-  document.getElementById("readerContent").classList.add("hidden");
-
-  if(story.is_paid && story.author_id!==currentUser?.id){
-    document.getElementById("readerChapters").innerHTML=
-      `<div class="notice">هذه رواية مدفوعة. سعرها: ${esc(story.price)}. القراءة غير متاحة حتى يتم ربط نظام دفع حقيقي.</div>`;
-    return;
-  }
-
-  const {data,error}=await db.from("chapters")
-    .select("*")
-    .eq("story_id",id)
-    .order("chapter_number",{ascending:true});
-
-  if(error){
-    document.getElementById("readerChapters").textContent=
-      "تعذر تحميل الفصول: "+error.message;
-    return;
-  }
-
-  if(!data.length){
-    document.getElementById("readerChapters").textContent="لا توجد فصول منشورة بعد.";
-    return;
-  }
-
-  document.getElementById("readerChapters").innerHTML=data.map(c=>`
-    <div class="panel">
-      <b>${esc(c.chapter_number)} - ${esc(c.title)}</b>
-      <button onclick="readChapter('${esc(c.id)}')">قراءة الفصل</button>
-    </div>
-  `).join("");
 }
 
 async function readChapter(id){
-  const {data,error}=await db.from("chapters")
-    .select("*")
-    .eq("id",id)
-    .single();
+  try {
+    const result = await api("/api/chapters/" + encodeURIComponent(id));
+    const data = result.chapter;
 
-  if(error){
-    notify("تعذر فتح الفصل: "+error.message);
-    return;
+    if(!data) throw new Error("لم يتم العثور على الفصل.");
+
+    document.getElementById("readerContent").innerHTML =
+      `<h2>${esc(data.title)}</h2><div>${esc(data.content)}</div>`;
+
+    document.getElementById("readerContent").classList.remove("hidden");
+    document.getElementById("readerContent").scrollIntoView({behavior:"smooth"});
+  } catch(error) {
+    notify("تعذر فتح الفصل: " + error.message);
   }
-
-  document.getElementById("readerContent").innerHTML=
-    `<h2>${esc(data.title)}</h2><div>${esc(data.content)}</div>`;
-
-  document.getElementById("readerContent").classList.remove("hidden");
-  document.getElementById("readerContent").scrollIntoView({behavior:"smooth"});
 }
 
-// متابعة حالة تسجيل الدخول
-db.auth.onAuthStateChange((_event,session)=>{
-  currentUser=session?.user || null;
-  updateAccount();
-});
-
-
-// PWA: إظهار زر التثبيت عندما يسمح المتصفح بذلك
+/* تثبيت التطبيق */
 window.addEventListener("beforeinstallprompt", (event)=>{
   event.preventDefault();
-  deferredInstallPrompt=event;
+  deferredInstallPrompt = event;
   document.getElementById("installAppBtn").classList.remove("hidden");
 });
 
@@ -1070,16 +1126,15 @@ async function installApp(){
   }
 
   deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
 
-  const choice=await deferredInstallPrompt.userChoice;
-
-  if(choice.outcome==="accepted"){
+  if(choice.outcome === "accepted"){
     notify("بدأ تثبيت مملكة الروايات!");
-  }else{
+  } else {
     notify("تم إلغاء التثبيت.");
   }
 
-  deferredInstallPrompt=null;
+  deferredInstallPrompt = null;
   document.getElementById("installAppBtn").classList.add("hidden");
 }
 
@@ -1088,26 +1143,27 @@ window.addEventListener("appinstalled",()=>{
   notify("تم تثبيت مملكة الروايات بنجاح!");
 });
 
-
-// تشغيل Service Worker
+/* Service Worker */
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register(
-      "/novel-library/service-worker.js",
-      {scope:"/novel-library/"}
-    ).then(()=>{
-      console.log("Kingdom of Novels: Service Worker registered.");
-    }).catch(error=>{
-      console.error("Service Worker registration failed:",error);
-    });
+    navigator.serviceWorker.register("/service-worker.js", {scope:"/"})
+      .then(()=>{
+        console.log("Kingdom of Novels: Service Worker registered.");
+      })
+      .catch(error=>{
+        console.error("Service Worker registration failed:",error);
+      });
   });
 }
 
+/* تشغيل الموقع */
+async function startSite(){
+  await refreshUser();
+  await loadHome();
+}
 
-// بدء الموقع
-refreshUser();
-loadHome();
-
+startSite();
 </script>
+
 </body>
 </html>
