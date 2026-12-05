@@ -1,13 +1,18 @@
-const CACHE_NAME = "kingdom-of-novels-v1";
+
+const CACHE_NAME = "kingdom-of-novels-v2";
+
 const APP_FILES = [
-  "/novel-library/",
-  "/novel-library/index.html",
-  "/novel-library/manifest.webmanifest"
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
   );
   self.skipWaiting();
 });
@@ -39,15 +44,18 @@ self.addEventListener("fetch", event => {
       .then(response => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(request, copy));
         }
         return response;
       })
       .catch(async () => {
         const cached = await caches.match(request);
-        return cached || (request.mode === "navigate"
-          ? caches.match("/novel-library/")
-          : Response.error());
+        return cached || (
+          request.mode === "navigate"
+            ? caches.match("/")
+            : Response.error()
+        );
       })
   );
 });
