@@ -1,0 +1,15 @@
+
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.pages.kingdom_novels.twa",
+      "sha256_cert_fingerprints": [
+        "0D:9A:9A:CC:C2:EA:03:F1:FD:CC:B2:FE:CD:1B:23:DF:F9:91:A2:37:D0:0B:45:F5:AF:4C:CF:D9:2C:F9:32:9C"
+      ]
+    }
+  }
+]
