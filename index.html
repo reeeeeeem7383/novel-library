@@ -5,9 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<!-- مسارات الأيقونات الصحيحة لـ GitHub Pages -->
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 
 <meta name="theme-color" content="#19121b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1258,10 +1259,10 @@ window.addEventListener("appinstalled",()=>{
   notify("تم تثبيت مملكة الروايات بنجاح!");
 });
 
-/* Service Worker */
+/* Service Worker - مسار متوافق مع GitHub Pages */
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("/service-worker.js", {scope:"/"})
+    navigator.serviceWorker.register("./service-worker.js", {scope:"./"})
       .then(()=>{
         console.log("Kingdom of Novels: Service Worker registered.");
       })
