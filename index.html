@@ -97,12 +97,74 @@ main{max-width:1150px;margin:auto;padding:25px 18px}
   color:var(--gold2);margin:12px 0;
 }
 .status{color:var(--gold);font-size:13px}
+
+/* تنسيق القراءة */
 .reader{
   background:#f4ecdf;color:#30252a;border-radius:13px;
   padding:25px;line-height:2.2;white-space:pre-wrap;
   font-size:18px;min-height:200px;
 }
 .reader h2{color:#6c3548}
+
+/* القراءة المتواصلة لجميع الفصول */
+.continuous-book{
+  background:#f4ecdf;
+  color:#30252a;
+  border-radius:13px;
+  padding:25px;
+  margin-top:20px;
+  direction:rtl;
+}
+
+.continuous-chapter{
+  padding:20px 10px 35px;
+  margin-bottom:30px;
+  border-bottom:2px solid #d8c6b2;
+  scroll-margin-top:20px;
+}
+
+.continuous-chapter:last-child{
+  border-bottom:0;
+  margin-bottom:0;
+}
+
+.continuous-chapter h2{
+  color:#71394c;
+  text-align:center;
+  font-size:23px;
+  margin:0 0 25px;
+  padding-bottom:15px;
+  border-bottom:1px solid #d8c6b2;
+}
+
+.continuous-chapter-content{
+  font-family:Tahoma,Arial,sans-serif;
+  font-size:19px;
+  line-height:2.2;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  text-align:justify;
+  color:#30252a;
+}
+
+.book-end{
+  text-align:center;
+  color:#71394c;
+  padding:30px 10px;
+  font-size:20px;
+  font-weight:bold;
+}
+
+.reader-heading{
+  text-align:center;
+  color:var(--gold);
+  margin-bottom:15px;
+}
+
+.reader-back{
+  margin-bottom:15px;
+}
+
 footer{
   text-align:center;padding:30px;color:var(--muted);
   border-top:1px solid var(--border);margin-top:40px;
@@ -137,12 +199,20 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
   border-radius:10px;
   margin:12px auto;
 }
+
 @media(max-width:650px){
   .hero h1{font-size:25px}
   .row{grid-template-columns:1fr}
   header{position:static}
   nav{width:100%}
   nav button{flex:1}
+  .continuous-book{padding:15px}
+  .continuous-chapter{padding:15px 5px 25px}
+  .continuous-chapter h2{font-size:20px}
+  .continuous-chapter-content{
+    font-size:17px;
+    line-height:2.1;
+  }
 }
 </style>
 </head>
@@ -329,7 +399,7 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
           <p class="muted">عرض السعر لا يعني أن الدفع الإلكتروني مفعّل. الروايات المدفوعة غير متاحة للقراء حتى ربط وسيلة دفع حقيقية.</p>
         </div>
 
-        <button id="createStoryBtn" onclick="createStory()">إنشاء الرواية</button>
+        <button id="createStoryBtn" onclick="createStory()">إنشاء الرواية ونشرها</button>
       </div>
 
       <div class="panel">
@@ -363,14 +433,20 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
   </section>
 
   <section id="readerPage" class="page hidden">
-    <button class="secondary" onclick="showPage('library')">العودة إلى المكتبة</button>
+
+    <button class="secondary reader-back" onclick="showPage('library')">
+      العودة إلى المكتبة
+    </button>
 
     <div class="panel">
-      <h2 id="readerTitle"></h2>
+      <h2 id="readerTitle" class="reader-heading"></h2>
       <p id="readerDescription" class="muted"></p>
+
       <div id="readerChapters"></div>
+
       <div id="readerContent" class="reader hidden"></div>
     </div>
+
   </section>
 
 </main>
@@ -848,7 +924,7 @@ async function createStory(){
     preview.removeAttribute("src");
     selectedCoverFile = null;
 
-    notify("تم إنشاء الرواية كمسودة.");
+    notify("تم إنشاء الرواية ونشرها مباشرة!");
 
     await loadMyStories();
 
@@ -878,7 +954,7 @@ async function loadMyStories(){
   }
 }
 
-/* عرض روايات الكاتب وحالة المراجعة - تم تعديل هذا الجزء */
+/* عرض روايات الكاتب */
 function renderMyStories(){
   const el = document.getElementById("myStories");
 
@@ -889,27 +965,11 @@ function renderMyStories(){
 
   el.innerHTML = myStories.map(s=>{
 
-    /* الخادم يحفظ حالة المراجعة في moderation_status */
-    const moderation = s.moderation_status || "";
+    const isPublished = s.status === "published";
 
-    let statusText = "مسودة";
-
-    if(s.status === "published" || moderation === "approved"){
-      statusText = "منشورة";
-    }else if(moderation === "pending_review" || s.status === "pending_review"){
-      statusText = "بانتظار موافقة الإدارة";
-    }else if(moderation === "rejected" || s.status === "rejected"){
-      statusText = "مرفوضة - يمكنك تعديلها وإعادة إرسالها";
-    }
-
-    /* لا نعرض زر الإرسال إذا كانت الرواية منشورة أو قيد المراجعة */
-    const isPublished =
-      s.status === "published" || moderation === "approved";
-
-    const isPending =
-      moderation === "pending_review" || s.status === "pending_review";
-
-    const canSubmit = !isPublished && !isPending;
+    const statusText = isPublished
+      ? "منشورة"
+      : "مسودة";
 
     return `
       <div class="panel">
@@ -922,11 +982,9 @@ function renderMyStories(){
           </button>
 
           ${
-            canSubmit
-              ? `<button onclick="submitStory('${esc(s.id)}')">إرسال للمراجعة والنشر</button>`
-              : isPending
-                ? `<button class="secondary" disabled>قيد المراجعة</button>`
-                : `<button class="secondary" disabled>منشورة</button>`
+            isPublished
+              ? `<button class="secondary" disabled>منشورة</button>`
+              : `<button onclick="submitStory('${esc(s.id)}')">نشر الرواية</button>`
           }
 
           <button class="secondary" onclick="editStory('${esc(s.id)}')">
@@ -1111,30 +1169,26 @@ function scheduleAutosave(){
   },1800);
 }
 
-/* إرسال الرواية إلى الإدارة للمراجعة */
+/* نشر الرواية مباشرة */
 async function submitStory(id){
   if(!currentUser){
     notify("سجلي الدخول أولًا.");
     return;
   }
 
-  if(!confirm("هل تريدين إرسال الرواية إلى الإدارة لمراجعتها قبل النشر؟")){
-    return;
-  }
-
   try {
-    notify("جارٍ إرسال الرواية للمراجعة...");
+    notify("جارٍ نشر الرواية...");
 
     await api(
       "/api/stories/" + encodeURIComponent(id) + "/submit",
       {method:"POST"}
     );
 
-    notify("تم إرسال الرواية بنجاح. انتظري موافقة الإدارة.");
+    notify("تم نشر الرواية بنجاح!");
     await loadMyStories();
 
   } catch(error) {
-    notify("تعذر إرسال الرواية: " + error.message);
+    notify("تعذر نشر الرواية: " + error.message);
   }
 }
 
@@ -1208,10 +1262,17 @@ function togglePrice(){
   document.getElementById("priceBox").classList.toggle("hidden", !paid);
 }
 
-/* القراءة */
+/* =====================================
+   القراءة المتواصلة
+   تحميل جميع فصول الرواية في صفحة واحدة
+===================================== */
+
 async function openStory(id){
   try {
-    const result = await api("/api/stories/" + encodeURIComponent(id));
+    const result = await api(
+      "/api/stories/" + encodeURIComponent(id)
+    );
+
     const story = result.story;
 
     if(!story){
@@ -1219,44 +1280,85 @@ async function openStory(id){
       return;
     }
 
-    document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+    document.querySelectorAll(".page").forEach(p=>{
+      p.classList.add("hidden");
+    });
+
     document.getElementById("readerPage").classList.remove("hidden");
 
-    document.getElementById("readerTitle").textContent = story.title;
-    document.getElementById("readerDescription").textContent = story.description || "";
-    document.getElementById("readerChapters").innerHTML = "";
+    document.getElementById("readerTitle").textContent =
+      story.title;
+
+    document.getElementById("readerDescription").textContent =
+      story.description || "";
+
+    const reader = document.getElementById("readerChapters");
+
+    reader.innerHTML =
+      '<div class="notice">جارٍ تحميل فصول الرواية...</div>';
+
     document.getElementById("readerContent").classList.add("hidden");
 
     if(story.is_paid && story.author_id !== currentUser?.id){
-      document.getElementById("readerChapters").innerHTML =
-        `<div class="notice">هذه رواية مدفوعة. سعرها: ${esc(story.price)}. القراءة غير متاحة حتى يتم ربط نظام دفع حقيقي.</div>`;
+      reader.innerHTML =
+        `<div class="notice">
+          هذه رواية مدفوعة. سعرها: ${esc(story.price)}.
+          القراءة غير متاحة حتى يتم ربط نظام دفع حقيقي.
+        </div>`;
       return;
     }
 
     const chaptersResult = await api(
-      "/api/stories/" + encodeURIComponent(id) + "/chapters"
+      "/api/stories/" +
+      encodeURIComponent(id) +
+      "/chapters"
     );
 
-    const chapters = chaptersResult.chapters || [];
+    const chapters = (chaptersResult.chapters || [])
+      .sort((a,b) =>
+        Number(a.chapter_number) - Number(b.chapter_number)
+      );
 
     if(!chapters.length){
-      document.getElementById("readerChapters").textContent = "لا توجد فصول منشورة بعد.";
+      reader.innerHTML =
+        '<div class="notice">لم تتم إضافة فصول لهذه الرواية بعد.</div>';
       return;
     }
 
-    document.getElementById("readerChapters").innerHTML = chapters.map(c=>`
-      <div class="panel">
-        <b>${esc(c.chapter_number)} - ${esc(c.title)}</b>
-        <button onclick="readChapter('${esc(c.id)}')">قراءة الفصل</button>
-      </div>
-    `).join("");
+    /* عرض الفصول كلها متتابعة دون أزرار */
+    reader.innerHTML = `
+      <div class="continuous-book">
 
-    window.scrollTo({top:0,behavior:"smooth"});
+        ${chapters.map((chapter,index)=>`
+          <article class="continuous-chapter" id="reading-chapter-${index + 1}">
+
+            <h2>
+              ${esc(chapter.title || "الفصل " + (index + 1))}
+            </h2>
+
+            <div class="continuous-chapter-content">${esc(chapter.content || "")}</div>
+
+          </article>
+        `).join("")}
+
+        <div class="book-end">
+          ✦ نهاية الرواية ✦
+        </div>
+
+      </div>
+    `;
+
+    window.scrollTo({
+      top:0,
+      behavior:"smooth"
+    });
+
   } catch(error) {
     notify("تعذر فتح الرواية: " + error.message);
   }
 }
 
+/* تبقى الدالة متاحة لفتح فصل منفرد عند الحاجة */
 async function readChapter(id){
   try {
     const result = await api("/api/chapters/" + encodeURIComponent(id));
