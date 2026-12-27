@@ -878,7 +878,7 @@ async function loadMyStories(){
   }
 }
 
-/* عرض روايات الكاتب وحالة المراجعة */
+/* عرض روايات الكاتب وحالة المراجعة - تم تعديل هذا الجزء */
 function renderMyStories(){
   const el = document.getElementById("myStories");
 
@@ -888,15 +888,28 @@ function renderMyStories(){
   }
 
   el.innerHTML = myStories.map(s=>{
+
+    /* الخادم يحفظ حالة المراجعة في moderation_status */
+    const moderation = s.moderation_status || "";
+
     let statusText = "مسودة";
 
-    if(s.status === "published"){
+    if(s.status === "published" || moderation === "approved"){
       statusText = "منشورة";
-    }else if(s.status === "pending_review"){
+    }else if(moderation === "pending_review" || s.status === "pending_review"){
       statusText = "بانتظار موافقة الإدارة";
-    }else if(s.status === "rejected"){
+    }else if(moderation === "rejected" || s.status === "rejected"){
       statusText = "مرفوضة - يمكنك تعديلها وإعادة إرسالها";
     }
+
+    /* لا نعرض زر الإرسال إذا كانت الرواية منشورة أو قيد المراجعة */
+    const isPublished =
+      s.status === "published" || moderation === "approved";
+
+    const isPending =
+      moderation === "pending_review" || s.status === "pending_review";
+
+    const canSubmit = !isPublished && !isPending;
 
     return `
       <div class="panel">
@@ -909,11 +922,11 @@ function renderMyStories(){
           </button>
 
           ${
-            s.status === "draft" || s.status === "rejected"
+            canSubmit
               ? `<button onclick="submitStory('${esc(s.id)}')">إرسال للمراجعة والنشر</button>`
-              : s.status === "pending_review"
+              : isPending
                 ? `<button class="secondary" disabled>قيد المراجعة</button>`
-                : ""
+                : `<button class="secondary" disabled>منشورة</button>`
           }
 
           <button class="secondary" onclick="editStory('${esc(s.id)}')">
