@@ -116,6 +116,28 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
   z-index:30;display:none;text-align:center
 }
 #installAppBtn{background:var(--gold);color:#211721}
+
+/* اختيار ومعاينة غلاف الرواية */
+.cover-upload{
+  border:1px dashed var(--gold);
+  border-radius:12px;
+  padding:15px;
+  text-align:center;
+  background:#120f15;
+  margin:8px 0 15px;
+}
+.cover-upload input{
+  border:0;
+  background:transparent;
+}
+#coverPreview{
+  display:none;
+  max-width:180px;
+  max-height:230px;
+  object-fit:cover;
+  border-radius:10px;
+  margin:12px auto;
+}
 @media(max-width:650px){
   .hero h1{font-size:25px}
   .row{grid-template-columns:1fr}
@@ -281,8 +303,20 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
           </div>
         </div>
 
-        <label>رابط صورة الغلاف (اختياري)</label>
-        <input id="storyCover" placeholder="https://...">
+        <label>غلاف الرواية</label>
+        <div class="cover-upload">
+          <p>اختاري صورة الغلاف من جهازك</p>
+
+          <input
+            id="storyCoverFile"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+          >
+
+          <img id="coverPreview" alt="معاينة غلاف الرواية">
+
+          <p class="muted">الصيغ المقبولة: PNG وJPG وWEBP. الحجم الأقصى 5 ميغابايت.</p>
+        </div>
 
         <label>نوع الرواية</label>
         <select id="storyPaid" onchange="togglePrice()">
@@ -296,7 +330,7 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
           <p class="muted">عرض السعر لا يعني أن الدفع الإلكتروني مفعّل. الروايات المدفوعة غير متاحة للقراء حتى ربط وسيلة دفع حقيقية.</p>
         </div>
 
-        <button onclick="createStory()">إنشاء الرواية</button>
+        <button id="createStoryBtn" onclick="createStory()">إنشاء الرواية</button>
       </div>
 
       <div class="panel">
@@ -365,6 +399,40 @@ let chapterTimer = null;
 let savingChapter = false;
 let currentLang = "ar";
 let deferredInstallPrompt = null;
+let selectedCoverFile = null;
+
+/* اختيار صورة الغلاف ومعاينتها */
+document.getElementById("storyCoverFile").addEventListener("change", function(){
+  const file = this.files[0];
+  const preview = document.getElementById("coverPreview");
+
+  selectedCoverFile = null;
+  preview.style.display = "none";
+
+  if(preview.src.startsWith("blob:")){
+    URL.revokeObjectURL(preview.src);
+  }
+
+  preview.removeAttribute("src");
+
+  if(!file) return;
+
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    notify("اختاري صورة بصيغة JPG أو PNG أو WEBP.");
+    this.value = "";
+    return;
+  }
+
+  if(file.size > 5 * 1024 * 1024){
+    notify("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+    this.value = "";
+    return;
+  }
+
+  selectedCoverFile = file;
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+});
 
 /* أداة الاتصال بالـ API */
 async function api(path, options = {}) {
@@ -410,6 +478,30 @@ async function api(path, options = {}) {
   }
 
   return result;
+}
+
+/* رفع صورة الغلاف إلى ImageKit عبر Worker */
+async function uploadStoryCover(file){
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const result = await api("/api/upload/image", {
+    method:"POST",
+    body:formData
+  });
+
+  const imageUrl =
+    result.url ||
+    result.fileUrl ||
+    result.file?.url ||
+    result.image?.url ||
+    result.data?.url;
+
+  if(!imageUrl){
+    throw new Error("لم يرجع الخادم رابط الصورة بعد الرفع. تحققي من استجابة خدمة الرفع.");
+  }
+
+  return imageUrl;
 }
 
 function saveToken(value) {
@@ -694,6 +786,7 @@ function renderLibrary(){
     "<p class='muted'>لم نعثر على روايات مطابقة.</p>";
 }
 
+/* إنشاء رواية ورفع غلافها */
 async function createStory(){
   if(!currentUser){
     notify("سجلي الدخول أولًا.");
@@ -704,7 +797,6 @@ async function createStory(){
   const description = document.getElementById("storyDescription").value.trim();
   const category = document.getElementById("storyCategory").value;
   const language = document.getElementById("storyLanguage").value;
-  const cover_url = document.getElementById("storyCover").value.trim() || null;
   const is_paid = document.getElementById("storyPaid").value === "true";
   const price = is_paid ? Number(document.getElementById("storyPrice").value || 0) : 0;
 
@@ -718,7 +810,17 @@ async function createStory(){
     return;
   }
 
+  const createButton = document.getElementById("createStoryBtn");
+  createButton.disabled = true;
+
   try {
+    let cover_url = null;
+
+    if(selectedCoverFile){
+      notify("جارٍ رفع غلاف الرواية...");
+      cover_url = await uploadStoryCover(selectedCoverFile);
+    }
+
     const result = await api("/api/stories", {
       method:"POST",
       body:JSON.stringify({
@@ -734,8 +836,18 @@ async function createStory(){
 
     document.getElementById("storyTitle").value = "";
     document.getElementById("storyDescription").value = "";
-    document.getElementById("storyCover").value = "";
     document.getElementById("storyPrice").value = "";
+    document.getElementById("storyCoverFile").value = "";
+
+    const preview = document.getElementById("coverPreview");
+
+    if(preview.src.startsWith("blob:")){
+      URL.revokeObjectURL(preview.src);
+    }
+
+    preview.style.display = "none";
+    preview.removeAttribute("src");
+    selectedCoverFile = null;
 
     notify("تم إنشاء الرواية كمسودة.");
 
@@ -743,8 +855,11 @@ async function createStory(){
 
     const story = myStories.find(s => s.id === result.id);
     if(story) selectStory(story);
+
   } catch(error) {
     notify("لم يتم إنشاء الرواية: " + error.message);
+  } finally {
+    createButton.disabled = false;
   }
 }
 
