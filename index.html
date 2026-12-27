@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -356,7 +357,7 @@ main{
   font-weight:bold;
 }
 
-/* أداة قياس النص قبل توزيعه على الصفحات */
+/* أداة قياس النص */
 
 .book-measure{
   position:fixed;
@@ -1602,17 +1603,23 @@ function togglePrice(){
    نظام قراءة الرواية وتقسيمها إلى صفحات
 ========================================= */
 
-/* قياس النص وتقسيمه دون قطع الكلمات قدر الإمكان */
+/* تقسيم النص دون قطع الكلمات قدر الإمكان */
 
 function splitTextForPage(text, measure, maxHeight){
 
-  if(!text.length) return {
-    pageText:"",
-    remaining:""
-  };
+  if(!text.length){
+    return {
+      pageText:"",
+      remaining:""
+    };
+  }
+
+  if(maxHeight <= 0){
+    throw new Error("تعذر قياس مساحة الصفحة.");
+  }
 
   let low = 1;
-  let high = text.length;
+  let high = Math.min(text.length, 3000);
   let best = 0;
 
   while(low <= high){
@@ -1624,13 +1631,13 @@ function splitTextForPage(text, measure, maxHeight){
     if(measure.scrollHeight <= maxHeight){
       best = middle;
       low = middle + 1;
-    } else {
+    }else{
       high = middle - 1;
     }
   }
 
   if(best <= 0){
-    best = 1;
+    best = Math.min(text.length, 100);
   }
 
   if(best < text.length){
@@ -1646,7 +1653,7 @@ function splitTextForPage(text, measure, maxHeight){
   }
 
   return {
-    pageText:text.slice(0, best),
+    pageText:text.slice(0,best),
     remaining:text.slice(best)
   };
 }
@@ -1684,7 +1691,6 @@ function createBookPage(title, text, pageNumber, firstPage){
 async function renderBookPages(story, chapters){
 
   const reader = document.getElementById("readerChapters");
-
   reader.innerHTML = "";
 
   const book = document.createElement("div");
@@ -1727,7 +1733,8 @@ async function renderBookPages(story, chapters){
 
   const startButton = document.createElement("button");
   startButton.textContent = "✦ ابدئي القراءة ✦";
-  startButton.addEventListener("click", function(){
+
+  startButton.addEventListener("click",function(){
     pagesContainer.scrollIntoView({
       behavior:"smooth",
       block:"start"
@@ -1749,98 +1756,110 @@ async function renderBookPages(story, chapters){
 
   book.appendChild(pagesContainer);
 
-  /* أداة قياس مخفية */
+  /* إظهار الكتاب قبل قياس الصفحات */
+
+  reader.appendChild(book);
+
+  /* أداة قياس النص */
 
   const measure = document.createElement("div");
   measure.className = "book-measure";
-
   document.body.appendChild(measure);
 
   let pageNumber = 0;
 
-  /* تقسيم الفصول مع استمرار الترقيم */
+  try{
 
-  for(let chapterIndex = 0; chapterIndex < chapters.length; chapterIndex++){
+    for(let chapterIndex = 0; chapterIndex < chapters.length; chapterIndex++){
 
-    const chapter = chapters[chapterIndex];
+      const chapter = chapters[chapterIndex];
 
-    const chapterTitle =
-      chapter.title || "الفصل " + (chapterIndex + 1);
+      const chapterTitle =
+        chapter.title || "الفصل " + (chapterIndex + 1);
 
-    let remaining = String(chapter.content || "");
-    let firstPage = true;
+      let remaining = String(chapter.content || "");
+      let firstPage = true;
 
-    /* السماح بعرض فصل فارغ مع عنوانه */
+      if(!remaining.length){
 
-    if(!remaining.length){
+        pageNumber++;
 
-      pageNumber++;
+        pagesContainer.appendChild(
+          createBookPage(
+            chapterTitle,
+            "",
+            pageNumber,
+            true
+          )
+        );
 
-      const emptyPage = createBookPage(
-        chapterTitle,
-        "",
-        pageNumber,
-        true
-      );
-
-      pagesContainer.appendChild(emptyPage);
-
-      continue;
-    }
-
-    while(remaining.length > 0){
-
-      const page = document.createElement("section");
-      page.className = "book-page";
-
-      if(firstPage){
-
-        const heading = document.createElement("h2");
-        heading.textContent = chapterTitle;
-        page.appendChild(heading);
+        continue;
       }
 
-      const contentBox = document.createElement("div");
-      contentBox.className = "book-page-content";
+      while(remaining.length > 0){
 
-      const numberBox = document.createElement("div");
-      numberBox.className = "book-page-number";
+        const page = document.createElement("section");
+        page.className = "book-page";
 
-      page.appendChild(contentBox);
-      page.appendChild(numberBox);
+        if(firstPage){
 
-      pagesContainer.appendChild(page);
+          const heading = document.createElement("h2");
+          heading.textContent = chapterTitle;
+          page.appendChild(heading);
+        }
 
-      /* قياس المساحة الحقيقية المتاحة للنص */
+        const contentBox = document.createElement("div");
+        contentBox.className = "book-page-content";
 
-      const availableHeight = contentBox.clientHeight;
+        const numberBox = document.createElement("div");
+        numberBox.className = "book-page-number";
 
-      const computedStyle = getComputedStyle(contentBox);
+        page.appendChild(contentBox);
+        page.appendChild(numberBox);
 
-      measure.style.width = contentBox.clientWidth + "px";
-      measure.style.fontSize = computedStyle.fontSize;
-      measure.style.lineHeight = computedStyle.lineHeight;
-      measure.style.fontFamily = computedStyle.fontFamily;
+        pagesContainer.appendChild(page);
 
-      const result = splitTextForPage(
-        remaining,
-        measure,
-        availableHeight
-      );
+        /* قياس المساحة الحقيقية */
 
-      contentBox.textContent = result.pageText;
+        const availableHeight = contentBox.clientHeight;
 
-      remaining = result.remaining;
+        const computedStyle = getComputedStyle(contentBox);
 
-      pageNumber++;
+        measure.style.width = contentBox.clientWidth + "px";
+        measure.style.fontSize = computedStyle.fontSize;
+        measure.style.lineHeight = computedStyle.lineHeight;
+        measure.style.fontFamily = computedStyle.fontFamily;
+        measure.style.fontWeight = computedStyle.fontWeight;
 
-      numberBox.textContent = pageNumber;
+        const result = splitTextForPage(
+          remaining,
+          measure,
+          availableHeight
+        );
 
-      firstPage = false;
+        if(!result.pageText.length){
+          throw new Error("تعذر تقسيم نص الرواية إلى صفحات.");
+        }
+
+        contentBox.textContent = result.pageText;
+        remaining = result.remaining;
+
+        pageNumber++;
+        numberBox.textContent = pageNumber;
+
+        firstPage = false;
+
+        /* إتاحة وقت للمتصفح لمعالجة الصفحات */
+
+        if(pageNumber % 10 === 0){
+          await new Promise(resolve => setTimeout(resolve,0));
+        }
+      }
     }
-  }
 
-  measure.remove();
+  }finally{
+    measure.remove();
+  }
 
   /* صفحة النهاية مع رقم الصفحة التالي */
 
@@ -1868,7 +1887,8 @@ async function renderBookPages(story, chapters){
 
   const backButton = document.createElement("button");
   backButton.textContent = "العودة إلى المكتبة";
-  backButton.addEventListener("click", function(){
+
+  backButton.addEventListener("click",function(){
     showPage("library");
   });
 
@@ -1885,8 +1905,6 @@ async function renderBookPages(story, chapters){
   endingPage.appendChild(endingNumber);
 
   book.appendChild(endingPage);
-
-  reader.appendChild(book);
 }
 
 /* فتح الرواية */
