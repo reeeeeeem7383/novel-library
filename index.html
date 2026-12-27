@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -333,6 +334,7 @@ main{
 .book-page-content{
   flex:1;
   min-height:0;
+  box-sizing:border-box;
   overflow:hidden;
   font-family:Tahoma,Arial,sans-serif;
   font-size:18px;
@@ -362,6 +364,7 @@ main{
   pointer-events:none;
   left:-10000px;
   top:0;
+  box-sizing:border-box;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
   font-family:Tahoma,Arial,sans-serif;
@@ -796,7 +799,7 @@ let currentLang = "ar";
 let deferredInstallPrompt = null;
 let selectedCoverFile = null;
 
-/* رقم خاص لمنع استمرار تحميل رواية قديمة */
+/* رقم لمنع استمرار تحميل رواية قديمة */
 
 let readerRenderId = 0;
 
@@ -1608,10 +1611,10 @@ function togglePrice(){
 
 /* =========================================
    نظام قراءة الرواية وتقسيمها إلى صفحات
-   نسخة محسنة للحد من تجمد المتصفح
+   تحسين التوافق مع الهاتف والحاسوب
 ========================================= */
 
-/* تقسيم النص إلى أجزاء مناسبة للصفحة */
+/* تقسيم النص مع ترك هامش أمان */
 
 function splitTextForPage(text, measure, maxHeight){
 
@@ -1626,6 +1629,15 @@ function splitTextForPage(text, measure, maxHeight){
     throw new Error("تعذر قياس مساحة الصفحة.");
   }
 
+  const style = getComputedStyle(measure);
+  const lineHeight = parseFloat(style.lineHeight) || 32;
+
+  // ترك مساحة إضافية لمنع قص السطر الأخير
+  const safeHeight = Math.max(
+    lineHeight,
+    maxHeight - (lineHeight * 2.5)
+  );
+
   let low = 1;
   let high = Math.min(text.length, 3000);
   let best = 0;
@@ -1636,7 +1648,7 @@ function splitTextForPage(text, measure, maxHeight){
 
     measure.textContent = text.slice(0, middle);
 
-    if(measure.scrollHeight <= maxHeight){
+    if(measure.scrollHeight <= safeHeight){
       best = middle;
       low = middle + 1;
     }else{
@@ -1645,7 +1657,7 @@ function splitTextForPage(text, measure, maxHeight){
   }
 
   if(best <= 0){
-    best = Math.min(text.length, 100);
+    best = Math.min(text.length, 1);
   }
 
   if(best < text.length){
@@ -1824,8 +1836,7 @@ async function renderBookPages(story, chapters){
 
   try{
 
-    /* ننتظر ظهور الكتاب فعليًا قبل القياس */
-
+    // انتظار اكتمال ظهور الكتاب قبل القياس
     await nextFrame();
     await nextFrame();
 
@@ -1888,11 +1899,7 @@ async function renderBookPages(story, chapters){
 
         pagesContainer.appendChild(page);
 
-        /*
-          ننتظر إطارًا حتى يحسب المتصفح
-          أبعاد الصفحة ومساحة النص الحقيقية.
-        */
-
+        // انتظار حساب أبعاد الصفحة الفعلية
         await nextFrame();
 
         if(renderId !== readerRenderId) return;
@@ -1906,6 +1913,7 @@ async function renderBookPages(story, chapters){
 
         const computedStyle = getComputedStyle(contentBox);
 
+        // نسخ خصائص الخط والعرض إلى أداة القياس
         measure.style.width = availableWidth + "px";
         measure.style.fontSize = computedStyle.fontSize;
         measure.style.lineHeight = computedStyle.lineHeight;
@@ -1913,6 +1921,10 @@ async function renderBookPages(story, chapters){
         measure.style.fontWeight = computedStyle.fontWeight;
         measure.style.letterSpacing = computedStyle.letterSpacing;
         measure.style.wordSpacing = computedStyle.wordSpacing;
+        measure.style.textAlign = computedStyle.textAlign;
+        measure.style.direction = computedStyle.direction;
+        measure.style.whiteSpace = computedStyle.whiteSpace;
+        measure.style.overflowWrap = computedStyle.overflowWrap;
 
         const result = splitTextForPage(
           remaining,
@@ -1924,8 +1936,51 @@ async function renderBookPages(story, chapters){
           throw new Error("تعذر تقسيم نص الرواية إلى صفحات.");
         }
 
-        contentBox.textContent = result.pageText;
-        remaining = result.remaining;
+        // وضع النص داخل الصفحة
+        let pageText = result.pageText;
+
+        contentBox.textContent = pageText;
+
+        /*
+          التحقق من أن النص لا يتجاوز المساحة الحقيقية
+          إذا تجاوز النص المساحة، نقلل الجزء المعروض
+          ونحتفظ بالباقي للصفحة التالية.
+        */
+
+        let attempts = 0;
+
+        while(
+          contentBox.scrollHeight > contentBox.clientHeight &&
+          pageText.length > 1 &&
+          attempts < 50
+        ){
+
+          attempts++;
+
+          const oldLength = pageText.length;
+
+          let newLength = Math.max(
+            1,
+            oldLength - Math.max(5, Math.ceil(oldLength * 0.05))
+          );
+
+          const spaceIndex = pageText.lastIndexOf(" ", newLength);
+          const lineIndex = pageText.lastIndexOf("\n", newLength);
+
+          const splitIndex = Math.max(spaceIndex, lineIndex);
+
+          if(splitIndex > 0){
+            newLength = splitIndex + 1;
+          }
+
+          pageText = pageText.slice(0, newLength);
+          contentBox.textContent = pageText;
+        }
+
+        // إعادة كل النص الذي لم يتسع إلى الصفحة التالية
+        remaining =
+          result.pageText.slice(pageText.length) +
+          result.remaining;
 
         pageNumber++;
         numberBox.textContent = pageNumber;
@@ -1934,25 +1989,20 @@ async function renderBookPages(story, chapters){
         pagesCreated++;
 
         /*
-          إظهار التقدم وإراحة المتصفح
-          بعد كل صفحتين بدل الانتظار حتى إنشاء
-          عدد كبير من الصفحات.
+          إراحة المتصفح بعد كل صفحتين
+          حتى لا يتجمد الهاتف أثناء تجهيز الروايات الطويلة.
         */
 
         if(pagesCreated % 2 === 0){
 
           const progress = document.createElement("div");
-          progress.className = "notice";
+          progress.className = "notice reader-progress";
+
           progress.textContent =
             "جارٍ تجهيز صفحات الرواية... تم إنشاء " +
             pagesCreated +
             " صفحة.";
 
-          const oldProgress = reader.querySelector(".reader-progress");
-
-          if(oldProgress) oldProgress.remove();
-
-          progress.classList.add("reader-progress");
           reader.appendChild(progress);
 
           await nextFrame();
@@ -1968,7 +2018,7 @@ async function renderBookPages(story, chapters){
 
   if(renderId !== readerRenderId) return;
 
-  /* صفحة النهاية تأخذ الرقم التالي */
+  /* صفحة النهاية تحمل الرقم التالي */
 
   pageNumber++;
 
@@ -2086,6 +2136,9 @@ async function openStory(id){
     if(thisRenderId !== readerRenderId) return;
 
     notify("تعذر فتح الرواية: " + error.message);
+
+    document.getElementById("readerChapters").innerHTML =
+      '<div class="notice">' + esc(error.message) + '</div>';
 
     console.error("Reader error:", error);
   }
