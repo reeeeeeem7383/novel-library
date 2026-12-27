@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- مسارات الأيقونات الصحيحة لـ GitHub Pages -->
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -118,7 +117,6 @@ hr{border:0;border-top:1px solid var(--border);margin:20px 0}
 }
 #installAppBtn{background:var(--gold);color:#211721}
 
-/* اختيار ومعاينة غلاف الرواية */
 .cover-upload{
   border:1px dashed var(--gold);
   border-radius:12px;
@@ -880,6 +878,7 @@ async function loadMyStories(){
   }
 }
 
+/* عرض روايات الكاتب وحالة المراجعة */
 function renderMyStories(){
   const el = document.getElementById("myStories");
 
@@ -888,23 +887,46 @@ function renderMyStories(){
     return;
   }
 
-  el.innerHTML = myStories.map(s=>`
-    <div class="panel">
-      <h3>${esc(s.title)}</h3>
-      <p class="muted">الحالة: ${s.status === "published" ? "منشورة" : "مسودة"}</p>
+  el.innerHTML = myStories.map(s=>{
+    let statusText = "مسودة";
 
-      <div class="actions">
-        <button onclick="selectStoryById('${esc(s.id)}')">إدارة الفصول</button>
+    if(s.status === "published"){
+      statusText = "منشورة";
+    }else if(s.status === "pending_review"){
+      statusText = "بانتظار موافقة الإدارة";
+    }else if(s.status === "rejected"){
+      statusText = "مرفوضة - يمكنك تعديلها وإعادة إرسالها";
+    }
 
-        <button class="secondary" onclick="togglePublish('${esc(s.id)}','${esc(s.status)}')">
-          ${s.status === "published" ? "إلغاء النشر" : "نشر الرواية"}
-        </button>
+    return `
+      <div class="panel">
+        <h3>${esc(s.title)}</h3>
+        <p class="muted">الحالة: ${statusText}</p>
 
-        <button class="secondary" onclick="editStory('${esc(s.id)}')">تعديل المعلومات</button>
-        <button class="danger" onclick="deleteStory('${esc(s.id)}')">حذف الرواية</button>
+        <div class="actions">
+          <button onclick="selectStoryById('${esc(s.id)}')">
+            إدارة الفصول
+          </button>
+
+          ${
+            s.status === "draft" || s.status === "rejected"
+              ? `<button onclick="submitStory('${esc(s.id)}')">إرسال للمراجعة والنشر</button>`
+              : s.status === "pending_review"
+                ? `<button class="secondary" disabled>قيد المراجعة</button>`
+                : ""
+          }
+
+          <button class="secondary" onclick="editStory('${esc(s.id)}')">
+            تعديل المعلومات
+          </button>
+
+          <button class="danger" onclick="deleteStory('${esc(s.id)}')">
+            حذف الرواية
+          </button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function selectStoryById(id){
@@ -1076,19 +1098,30 @@ function scheduleAutosave(){
   },1800);
 }
 
-async function togglePublish(id,status){
-  const next = status === "published" ? "draft" : "published";
+/* إرسال الرواية إلى الإدارة للمراجعة */
+async function submitStory(id){
+  if(!currentUser){
+    notify("سجلي الدخول أولًا.");
+    return;
+  }
+
+  if(!confirm("هل تريدين إرسال الرواية إلى الإدارة لمراجعتها قبل النشر؟")){
+    return;
+  }
 
   try {
-    await api("/api/stories/" + encodeURIComponent(id), {
-      method:"PATCH",
-      body:JSON.stringify({status:next})
-    });
+    notify("جارٍ إرسال الرواية للمراجعة...");
 
-    notify(next === "published" ? "تم نشر الرواية." : "تم تحويل الرواية إلى مسودة.");
+    await api(
+      "/api/stories/" + encodeURIComponent(id) + "/submit",
+      {method:"POST"}
+    );
+
+    notify("تم إرسال الرواية بنجاح. انتظري موافقة الإدارة.");
     await loadMyStories();
+
   } catch(error) {
-    notify("تعذر تغيير حالة الرواية: " + error.message);
+    notify("تعذر إرسال الرواية: " + error.message);
   }
 }
 
